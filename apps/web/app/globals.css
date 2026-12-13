@@ -1,0 +1,523 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  @apply bg-slate-50 font-sans text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100;
+}
+
+@layer components {
+  .focus-ring {
+    @apply outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-slate-950;
+  }
+  .input {
+    @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base text-slate-900 sm:text-sm shadow-sm outline-none transition focus:border-indigo-500 focus:shadow-[0_0_0_4px_rgba(99,102,241,0.1)] focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100;
+  }
+  /* Sólido, sem gradiente nem glow — ver spec §2.2. */
+  .btn-primary {
+    @apply focus-ring rounded-md bg-indigo-600 font-medium text-white transition hover:bg-indigo-500 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100;
+  }
+  .btn-secondary {
+    @apply focus-ring rounded-md border border-slate-200 bg-white font-medium text-slate-700 shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition hover:bg-slate-50 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:shadow-none dark:hover:bg-slate-800;
+  }
+  .btn-danger {
+    @apply rounded-lg bg-red-50 font-medium text-red-600 transition hover:bg-red-100 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100 dark:bg-red-500/10 dark:text-red-400 dark:hover:bg-red-500/15;
+  }
+  .btn-ghost {
+    @apply rounded-lg font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100;
+  }
+  /* Plano, sem sombra decorativa — a borda sozinha define o limite do card.
+     Ver docs/superpowers/specs/2026-08-18-visual-redesign-design.md §2.1. */
+  .card {
+    @apply rounded-lg border border-slate-200 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04)] dark:border-slate-700 dark:bg-slate-900 dark:shadow-none;
+  }
+  .card-hover {
+    @apply transition-colors hover:border-slate-300 dark:hover:border-slate-600;
+  }
+  /* Superfície de 3º nível — mais clara que .card no escuro, usada só pra blocos
+     que precisam se destacar do resto da página (cabeçalho de entidade, header de módulo). */
+  .surface-elevated {
+    @apply rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800/50;
+  }
+  .row-hover {
+    @apply transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/40;
+  }
+  .section-title {
+    @apply text-[15px] font-semibold tracking-tight text-slate-900 dark:text-slate-100;
+  }
+  .section-label {
+    @apply text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500;
+  }
+  .page-title {
+    @apply text-xl font-semibold tracking-tight text-slate-900 dark:text-white;
+  }
+  .badge {
+    @apply inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium;
+  }
+  .icon-chip {
+    @apply flex h-9 w-9 shrink-0 items-center justify-center rounded-lg;
+  }
+  /* Configurações (SettingsSection e afins) */
+  .settings-card {
+    @apply overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04)] dark:border-slate-800 dark:bg-slate-900 dark:shadow-none;
+  }
+  .field-label {
+    @apply mb-1.5 block text-xs font-medium text-slate-600 dark:text-slate-300;
+  }
+  .field-hint {
+    @apply mt-1.5 block text-[11px] leading-relaxed text-slate-500 dark:text-slate-400;
+  }
+  .list-box {
+    @apply divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 dark:divide-slate-800 dark:border-slate-700;
+  }
+  .form-box {
+    @apply space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4 dark:border-slate-700 dark:bg-white/[0.02];
+  }
+  .icon-btn {
+    @apply focus-ring shrink-0 rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent dark:hover:bg-slate-800 dark:hover:text-slate-200;
+  }
+  .icon-btn-danger {
+    @apply focus-ring shrink-0 rounded-lg p-2 text-slate-400 transition hover:bg-red-500/10 hover:text-red-500 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-slate-400;
+  }
+  .tab-pill {
+    @apply whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-medium text-slate-500 transition hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200;
+  }
+  .tab-pill-active {
+    @apply bg-indigo-500 text-white hover:text-white dark:text-white dark:hover:text-white;
+  }
+
+  /* Estiliza o HTML já sanitizado do changelog (ver GitHubReleaseService) —
+     sem plugin de typography só pra isso, os seletores são só os elementos
+     que o Markdown das releases realmente produz. */
+  .changelog-body :is(h1, h2, h3) {
+    @apply mb-2 mt-4 font-semibold text-slate-900 first:mt-0 dark:text-slate-100;
+  }
+  .changelog-body h1 {
+    @apply text-base;
+  }
+  .changelog-body h2 {
+    @apply text-sm;
+  }
+  .changelog-body h3 {
+    @apply text-sm;
+  }
+  .changelog-body p {
+    @apply mb-2;
+  }
+  .changelog-body :is(ul, ol) {
+    @apply mb-2 list-outside space-y-0.5 pl-5;
+  }
+  .changelog-body ul {
+    @apply list-disc;
+  }
+  .changelog-body ol {
+    @apply list-decimal;
+  }
+  .changelog-body a {
+    @apply text-indigo-500 underline-offset-2 hover:underline;
+  }
+  .changelog-body code {
+    @apply rounded bg-slate-100 px-1 py-0.5 text-xs dark:bg-slate-800;
+  }
+  .changelog-body pre {
+    @apply mb-2 overflow-x-auto rounded-md bg-slate-100 p-2 text-xs dark:bg-slate-800;
+  }
+  .changelog-body pre code {
+    @apply bg-transparent p-0;
+  }
+  .changelog-body blockquote {
+    @apply mb-2 border-l-2 border-slate-300 pl-3 text-slate-500 dark:border-slate-600 dark:text-slate-400;
+  }
+  .changelog-body table {
+    @apply mb-2 w-full border-collapse text-xs;
+  }
+  .changelog-body :is(th, td) {
+    @apply border border-slate-200 px-2 py-1 text-left dark:border-slate-700;
+  }
+}
+
+@keyframes modal-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+.modal-pop {
+  animation: modal-pop 150ms ease-out;
+}
+
+@keyframes overlay-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.overlay-fade {
+  animation: overlay-fade 150ms ease-out;
+}
+
+@keyframes sheet-rise {
+  from {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.sheet-rise {
+  animation: sheet-rise 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Tela de login: blobs de fundo à deriva + entrada em cascata do cartão.
+   Sem lib de animação — só keyframes CSS, e o bloco de prefers-reduced-motion
+   no fim deste arquivo já neutraliza tudo pra quem desativou animações. */
+@keyframes blob-drift-1 {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  33% { transform: translate(6%, -8%) scale(1.1); }
+  66% { transform: translate(-4%, 5%) scale(0.94); }
+}
+@keyframes blob-drift-2 {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(-7%, 6%) scale(1.12); }
+}
+@keyframes blob-drift-3 {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  40% { transform: translate(5%, 7%) scale(0.92); }
+  70% { transform: translate(-6%, -4%) scale(1.06); }
+}
+.animate-blob-1 {
+  animation: blob-drift-1 16s ease-in-out infinite;
+}
+.animate-blob-2 {
+  animation: blob-drift-2 20s ease-in-out infinite;
+}
+.animate-blob-3 {
+  animation: blob-drift-3 24s ease-in-out infinite;
+}
+
+@keyframes card-rise {
+  from {
+    opacity: 0;
+    transform: translateY(28px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+.animate-card-rise {
+  animation: card-rise 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes logo-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.5) rotate(-10deg);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.08) rotate(3deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+.animate-logo-pop {
+  animation: logo-pop 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes logo-glow {
+  0%, 100% {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.2);
+  }
+}
+.animate-logo-glow {
+  animation: logo-glow 2.8s ease-in-out infinite;
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.animate-fade-up {
+  animation: fade-up 0.5s ease-out both;
+}
+/* Troca de seção em Configurações: sem `both` pra não deixar transform
+   pendurado (viraria bloco de contenção pra position: fixed). */
+.settings-enter {
+  animation: fade-up 0.25s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Rolagem sem barra visível: a trilha de etapas do wizard rola por arrasto
+   (ver DeployWizard.tsx) e por trackpad/touch — a barra só ocupava espaço. */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Tela de atualização: um nó central irradiando para seis nós da malha, com
+   pacotes viajando pelos enlaces — a metáfora é a própria infraestrutura que o
+   Velix gerencia, não um spinner genérico. Só CSS sobre um SVG inline: uma tela
+   que aparece duas vezes por ano não justifica biblioteca de animação no bundle.
+   O @media prefers-reduced-motion no fim deste arquivo já neutraliza tudo. */
+@keyframes velix-net-packet {
+  0% {
+    transform: translateX(30px);
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  82% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(74px);
+    opacity: 0;
+  }
+}
+@keyframes velix-net-node {
+  0%,
+  100% {
+    r: 4;
+    opacity: 0.45;
+  }
+  50% {
+    r: 6;
+    opacity: 1;
+  }
+}
+@keyframes velix-net-link {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+@keyframes velix-net-hub {
+  0%,
+  100% {
+    opacity: 0.28;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 0.55;
+    transform: scale(1.06);
+  }
+}
+@keyframes velix-net-sweep {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Sem width/height aqui: o tamanho vem por classe utilitária de quem usa (a
+   tela de atualização é grande, a do assistente é menor). A classe existe pelas
+   regras de transform abaixo, que são o que faz a malha girar em torno do
+   centro certo — passar só as classes de tamanho, sem esta, entortava a
+   figura. */
+.velix-net {
+  display: block;
+}
+
+/* view-box mantém as unidades das animações iguais às do viewBox do SVG,
+   independente do tamanho renderizado. */
+.velix-net *,
+.velix-net {
+  transform-box: view-box;
+  transform-origin: 100px 100px;
+}
+
+.velix-net__spoke {
+  transform: rotate(var(--angle));
+}
+
+.velix-net__link {
+  stroke: currentColor;
+  stroke-width: 1;
+  stroke-dasharray: 3 5;
+  opacity: 0.65;
+  animation: velix-net-link 1.6s linear infinite;
+}
+
+.velix-net__node {
+  animation: velix-net-node 2.4s ease-in-out infinite;
+  animation-delay: var(--delay);
+}
+
+.velix-net__packet {
+  animation: velix-net-packet 2.2s linear infinite;
+  animation-delay: var(--delay);
+}
+
+.velix-net__halo {
+  animation: velix-net-hub 2.8s ease-in-out infinite;
+}
+
+.velix-net__sweep {
+  animation: velix-net-sweep 6s linear infinite;
+}
+
+/* Card de replicação/standby: pontos viajando de origem pro destino na linha
+   que liga os dois servidores — a mesma ideia do velix-net acima (a animação
+   é a própria operação, não um enfeite), só que em linha reta porque aqui só
+   existem dois nós, não uma malha. */
+/* `left` em % da linha (não translateX, que é % da própria bolinha — ela ficava parada no começo). */
+@keyframes velix-mirror-flow {
+  0% {
+    left: -24px;
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    left: 100%;
+    opacity: 0;
+  }
+}
+
+.velix-mirror-dot {
+  animation: velix-mirror-flow 1.8s linear infinite;
+  color: rgb(52 211 153);
+}
+
+/* Verificação em duas etapas no login. A animação existe porque a checagem do
+   código leva um instante em que nada acontece na tela — e num campo de
+   segurança, silêncio é lido como "deu errado". */
+@keyframes velix-otp-scan {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(320%);
+  }
+}
+@keyframes velix-otp-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-6px);
+  }
+  40% {
+    transform: translateX(6px);
+  }
+  60% {
+    transform: translateX(-4px);
+  }
+  80% {
+    transform: translateX(3px);
+  }
+}
+@keyframes velix-otp-pop {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+@keyframes velix-check-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.velix-otp {
+  position: relative;
+  overflow: hidden;
+}
+
+/* Faixa de luz varrendo os campos enquanto o código é conferido. */
+.velix-otp--verifying::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 30%;
+  background: linear-gradient(90deg, transparent, rgba(129, 140, 248, 0.35), transparent);
+  animation: velix-otp-scan 1.1s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.velix-otp--error {
+  animation: velix-otp-shake 0.4s ease-in-out;
+}
+
+.velix-otp__success {
+  animation: velix-otp-pop 0.35s ease-out both;
+}
+
+.velix-otp__check {
+  stroke-dasharray: 32;
+  stroke-dashoffset: 32;
+  animation: velix-check-draw 0.4s ease-out 0.15s forwards;
+}
+/* ---------- Login (AuthLayout) ---------- */
+@keyframes auth-aurora { 0%,100% { transform: translate(0,0) scale(1); } 33% { transform: translate(40px,-30px) scale(1.08); } 66% { transform: translate(-30px,25px) scale(.95); } }
+.auth-aurora { animation: auth-aurora 18s ease-in-out infinite; }
+/* Cartão de vidro com borda em degradê (a borda é o fundo do pseudo-elemento recortado). */
+.auth-card { position: relative; border-radius: 1.25rem; background: rgba(13, 12, 22, 0.72); backdrop-filter: blur(24px); box-shadow: 0 40px 100px -40px rgba(99, 102, 241, 0.55); }
+.auth-card::before { content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none;
+  background: linear-gradient(160deg, rgba(165, 180, 252, 0.35), rgba(255, 255, 255, 0.06) 40%, rgba(217, 70, 239, 0.18));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+/* Preenchimento automático do navegador pintava os campos de amarelo. */
+.dark input:-webkit-autofill, .dark input:-webkit-autofill:hover, .dark input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #f1f5f9; caret-color: #f1f5f9; -webkit-box-shadow: 0 0 0 1000px #12111c inset; transition: background-color 9999s; }
+@media (prefers-reduced-motion: reduce) { .auth-aurora { animation: none; } }
+
+/* Painel lateral da Cloudflare (página Domínios): sobe de baixo no celular,
+   desliza da direita a partir do sm. */
+.cf-drawer {
+  animation: sheet-rise 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes drawer-slide {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+@media (min-width: 640px) {
+  .cf-drawer {
+    animation-name: drawer-slide;
+  }
+}

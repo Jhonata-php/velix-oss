@@ -1,0 +1,569 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		048BCA860DB985CF1A4E2451 /* KeychainStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 554453996F547F3188B1D342 /* KeychainStoreTests.swift */; };
+		0C1BD9209564D56F8EAD31AE /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 53B78CD260011B2D0FC220E8 /* GoogleService-Info.plist */; };
+		0F269EBC95B1129F43963627 /* AddInstanceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E867F8558F110978FA06CD2 /* AddInstanceView.swift */; };
+		152D291A6499C7A3A6D48504 /* APIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = E389E9BC8864CB50E9690C87 /* APIClient.swift */; };
+		270509EC40174CBC9AE7B594 /* LockScreenView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF41B53CF5FFB2695F8FBFCA /* LockScreenView.swift */; };
+		2BE9680E537E789F96CBBC4E /* Instance.swift in Sources */ = {isa = PBXBuildFile; fileRef = 722498D34EF947CE3A08E53F /* Instance.swift */; };
+		2F2BD72FA40C58724DFC2889 /* APIClientTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DBA3E7F56410CA82D506026 /* APIClientTests.swift */; };
+		49FF35E722F446907E367F8D /* MainTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 456863276AAD7BA17EC5BB6E /* MainTabView.swift */; };
+		4B5822B6FA15D28D6A13E4CA /* VelixApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 270E8D06C636DA79508B29FD /* VelixApp.swift */; };
+		5F3D8E5E6BDB0571D9ACEA27 /* KeychainStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 182805F1FD5EDA4AAA3D0351 /* KeychainStore.swift */; };
+		67664A10D06B27BF348BDAA0 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55C19247BC950C35657CF7A7 /* AppDelegate.swift */; };
+		756CE477901F5F67622C69EB /* AppSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4E16469227352F17A93684D /* AppSession.swift */; };
+		7A6523892DEB3CE142E17167 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B4DC84F585D65384BF06820 /* Models.swift */; };
+		827B5CD4BB000E9A036D7267 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = DDF9E29301AAD73E79E6ED8A /* Assets.xcassets */; };
+		8FF49F1F00C8B80B1B9D0B69 /* InstanceStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 136A8A83913D4537F2F7B5CC /* InstanceStoreTests.swift */; };
+		9FE2817803B851209C6545BF /* LoginView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A12E1D776E45DD99D24742E /* LoginView.swift */; };
+		A1B366A4057E6361B8510F52 /* TerminalSocket.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57848F243B93C6CCE17EF611 /* TerminalSocket.swift */; };
+		B4D8346ECF987656454BABA6 /* OpsSocket.swift in Sources */ = {isa = PBXBuildFile; fileRef = ECA014747CC1FBFC0F973959 /* OpsSocket.swift */; };
+		BF9B99C484A621F611781242 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9E98878A286E6246B2CA27C /* Theme.swift */; };
+		CDDAAA09892550D6E20CE4C7 /* PushManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02F51A674FDB4A4648A35604 /* PushManager.swift */; };
+		CF8AAEED46F8C1606E3423ED /* QRScannerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BA44750A59BD2A9B4B5CACF /* QRScannerView.swift */; };
+		E667F9B30A537EF00208DEB6 /* WelcomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28E006CEE183B2DAB2C4A45C /* WelcomeView.swift */; };
+		EFEDB52C49DC90AD6D29CD91 /* TwoFactorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 754EF5A3F49DE4769991F178 /* TwoFactorView.swift */; };
+		F6774F62DCD04D8E5374BD6D /* FirebaseMessaging in Frameworks */ = {isa = PBXBuildFile; productRef = 0D67C9C1EC6B3468588A938B /* FirebaseMessaging */; };
+		FDD72E0DC0EE735F124B9765 /* InstanceListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E162B48EE388298BA0A90108 /* InstanceListView.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		4654AFE3E69220B5ED8DA3DE /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = F81C98185A5B9FFC6E4C9CF0 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 38CB2E70B0C252665B9B5A8C;
+			remoteInfo = Velix;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		02F51A674FDB4A4648A35604 /* PushManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushManager.swift; sourceTree = "<group>"; };
+		0E867F8558F110978FA06CD2 /* AddInstanceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddInstanceView.swift; sourceTree = "<group>"; };
+		136A8A83913D4537F2F7B5CC /* InstanceStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InstanceStoreTests.swift; sourceTree = "<group>"; };
+		182805F1FD5EDA4AAA3D0351 /* KeychainStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainStore.swift; sourceTree = "<group>"; };
+		1B4DC84F585D65384BF06820 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		207EA0EADDA66ECE30917579 /* .gitkeep */ = {isa = PBXFileReference; path = .gitkeep; sourceTree = "<group>"; };
+		270E8D06C636DA79508B29FD /* VelixApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VelixApp.swift; sourceTree = "<group>"; };
+		28E006CEE183B2DAB2C4A45C /* WelcomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WelcomeView.swift; sourceTree = "<group>"; };
+		3BA44750A59BD2A9B4B5CACF /* QRScannerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QRScannerView.swift; sourceTree = "<group>"; };
+		456863276AAD7BA17EC5BB6E /* MainTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainTabView.swift; sourceTree = "<group>"; };
+		47A33D8B0AEBD507703C87B0 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		53B78CD260011B2D0FC220E8 /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
+		54FFD3C7AF444BE7531D4C6B /* Velix.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Velix.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		554453996F547F3188B1D342 /* KeychainStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainStoreTests.swift; sourceTree = "<group>"; };
+		55C19247BC950C35657CF7A7 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		57848F243B93C6CCE17EF611 /* TerminalSocket.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalSocket.swift; sourceTree = "<group>"; };
+		58EB68D0A2F938BE5393F791 /* Velix.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Velix.entitlements; sourceTree = "<group>"; };
+		722498D34EF947CE3A08E53F /* Instance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Instance.swift; sourceTree = "<group>"; };
+		754EF5A3F49DE4769991F178 /* TwoFactorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TwoFactorView.swift; sourceTree = "<group>"; };
+		7A12E1D776E45DD99D24742E /* LoginView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginView.swift; sourceTree = "<group>"; };
+		9DBA3E7F56410CA82D506026 /* APIClientTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APIClientTests.swift; sourceTree = "<group>"; };
+		B9E98878A286E6246B2CA27C /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		BA618BF4B79D700D7412A10F /* VelixTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = VelixTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		DDF9E29301AAD73E79E6ED8A /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		E162B48EE388298BA0A90108 /* InstanceListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InstanceListView.swift; sourceTree = "<group>"; };
+		E389E9BC8864CB50E9690C87 /* APIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APIClient.swift; sourceTree = "<group>"; };
+		E4E16469227352F17A93684D /* AppSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSession.swift; sourceTree = "<group>"; };
+		ECA014747CC1FBFC0F973959 /* OpsSocket.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpsSocket.swift; sourceTree = "<group>"; };
+		EF41B53CF5FFB2695F8FBFCA /* LockScreenView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LockScreenView.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		B9EB9C8672ADF394385162D9 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F6774F62DCD04D8E5374BD6D /* FirebaseMessaging in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		094B1C5E07A71C3966E27694 /* Features */ = {
+			isa = PBXGroup;
+			children = (
+				441E433C68117050A84B4387 /* Instances */,
+				F3B3639802D302DFAF3B571C /* Onboarding */,
+			);
+			path = Features;
+			sourceTree = "<group>";
+		};
+		293D2DA1AC05D7904FAE8E5C /* VelixTests */ = {
+			isa = PBXGroup;
+			children = (
+				207EA0EADDA66ECE30917579 /* .gitkeep */,
+				9DBA3E7F56410CA82D506026 /* APIClientTests.swift */,
+				136A8A83913D4537F2F7B5CC /* InstanceStoreTests.swift */,
+				554453996F547F3188B1D342 /* KeychainStoreTests.swift */,
+			);
+			path = VelixTests;
+			sourceTree = "<group>";
+		};
+		441E433C68117050A84B4387 /* Instances */ = {
+			isa = PBXGroup;
+			children = (
+				E162B48EE388298BA0A90108 /* InstanceListView.swift */,
+			);
+			path = Instances;
+			sourceTree = "<group>";
+		};
+		56D711580BBF4547C0106964 /* Velix */ = {
+			isa = PBXGroup;
+			children = (
+				55C19247BC950C35657CF7A7 /* AppDelegate.swift */,
+				DDF9E29301AAD73E79E6ED8A /* Assets.xcassets */,
+				53B78CD260011B2D0FC220E8 /* GoogleService-Info.plist */,
+				47A33D8B0AEBD507703C87B0 /* Info.plist */,
+				456863276AAD7BA17EC5BB6E /* MainTabView.swift */,
+				58EB68D0A2F938BE5393F791 /* Velix.entitlements */,
+				270E8D06C636DA79508B29FD /* VelixApp.swift */,
+				A9A04D3D23E79424F37E9672 /* Core */,
+				094B1C5E07A71C3966E27694 /* Features */,
+			);
+			path = Velix;
+			sourceTree = "<group>";
+		};
+		76108B3A1EBE93B3F49F1C17 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				54FFD3C7AF444BE7531D4C6B /* Velix.app */,
+				BA618BF4B79D700D7412A10F /* VelixTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		A9A04D3D23E79424F37E9672 /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				E389E9BC8864CB50E9690C87 /* APIClient.swift */,
+				E4E16469227352F17A93684D /* AppSession.swift */,
+				722498D34EF947CE3A08E53F /* Instance.swift */,
+				182805F1FD5EDA4AAA3D0351 /* KeychainStore.swift */,
+				EF41B53CF5FFB2695F8FBFCA /* LockScreenView.swift */,
+				1B4DC84F585D65384BF06820 /* Models.swift */,
+				ECA014747CC1FBFC0F973959 /* OpsSocket.swift */,
+				02F51A674FDB4A4648A35604 /* PushManager.swift */,
+				57848F243B93C6CCE17EF611 /* TerminalSocket.swift */,
+				B9E98878A286E6246B2CA27C /* Theme.swift */,
+			);
+			path = Core;
+			sourceTree = "<group>";
+		};
+		AF24DC6ACD4856158AA779A0 = {
+			isa = PBXGroup;
+			children = (
+				56D711580BBF4547C0106964 /* Velix */,
+				293D2DA1AC05D7904FAE8E5C /* VelixTests */,
+				76108B3A1EBE93B3F49F1C17 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		F3B3639802D302DFAF3B571C /* Onboarding */ = {
+			isa = PBXGroup;
+			children = (
+				0E867F8558F110978FA06CD2 /* AddInstanceView.swift */,
+				7A12E1D776E45DD99D24742E /* LoginView.swift */,
+				3BA44750A59BD2A9B4B5CACF /* QRScannerView.swift */,
+				754EF5A3F49DE4769991F178 /* TwoFactorView.swift */,
+				28E006CEE183B2DAB2C4A45C /* WelcomeView.swift */,
+			);
+			path = Onboarding;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		38CB2E70B0C252665B9B5A8C /* Velix */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = CF4899C09BF765D6E69D7E50 /* Build configuration list for PBXNativeTarget "Velix" */;
+			buildPhases = (
+				82261DF0C9D72D4AEB95C28A /* Sources */,
+				BB92D0C4279B0C4900268729 /* Resources */,
+				B9EB9C8672ADF394385162D9 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Velix;
+			packageProductDependencies = (
+				0D67C9C1EC6B3468588A938B /* FirebaseMessaging */,
+			);
+			productName = Velix;
+			productReference = 54FFD3C7AF444BE7531D4C6B /* Velix.app */;
+			productType = "com.apple.product-type.application";
+		};
+		4D8188E28CFD86FF11E55614 /* VelixTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 86964307A9F1A5AA2D1652D9 /* Build configuration list for PBXNativeTarget "VelixTests" */;
+			buildPhases = (
+				91F94991B4A70149CFD51738 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				5B7903A2EFC7F149E020C3D8 /* PBXTargetDependency */,
+			);
+			name = VelixTests;
+			packageProductDependencies = (
+			);
+			productName = VelixTests;
+			productReference = BA618BF4B79D700D7412A10F /* VelixTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		F81C98185A5B9FFC6E4C9CF0 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					38CB2E70B0C252665B9B5A8C = {
+						DevelopmentTeam = 6L7Y2947XZ;
+					};
+				};
+			};
+			buildConfigurationList = 29ADCE6E1FEEB93382AA3E6A /* Build configuration list for PBXProject "Velix" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = AF24DC6ACD4856158AA779A0;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				15E93E388B356CC2564DD8FB /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 76108B3A1EBE93B3F49F1C17 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				38CB2E70B0C252665B9B5A8C /* Velix */,
+				4D8188E28CFD86FF11E55614 /* VelixTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		BB92D0C4279B0C4900268729 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				827B5CD4BB000E9A036D7267 /* Assets.xcassets in Resources */,
+				0C1BD9209564D56F8EAD31AE /* GoogleService-Info.plist in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		82261DF0C9D72D4AEB95C28A /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				152D291A6499C7A3A6D48504 /* APIClient.swift in Sources */,
+				0F269EBC95B1129F43963627 /* AddInstanceView.swift in Sources */,
+				67664A10D06B27BF348BDAA0 /* AppDelegate.swift in Sources */,
+				756CE477901F5F67622C69EB /* AppSession.swift in Sources */,
+				2BE9680E537E789F96CBBC4E /* Instance.swift in Sources */,
+				FDD72E0DC0EE735F124B9765 /* InstanceListView.swift in Sources */,
+				5F3D8E5E6BDB0571D9ACEA27 /* KeychainStore.swift in Sources */,
+				270509EC40174CBC9AE7B594 /* LockScreenView.swift in Sources */,
+				9FE2817803B851209C6545BF /* LoginView.swift in Sources */,
+				49FF35E722F446907E367F8D /* MainTabView.swift in Sources */,
+				7A6523892DEB3CE142E17167 /* Models.swift in Sources */,
+				B4D8346ECF987656454BABA6 /* OpsSocket.swift in Sources */,
+				CDDAAA09892550D6E20CE4C7 /* PushManager.swift in Sources */,
+				CF8AAEED46F8C1606E3423ED /* QRScannerView.swift in Sources */,
+				A1B366A4057E6361B8510F52 /* TerminalSocket.swift in Sources */,
+				BF9B99C484A621F611781242 /* Theme.swift in Sources */,
+				EFEDB52C49DC90AD6D29CD91 /* TwoFactorView.swift in Sources */,
+				4B5822B6FA15D28D6A13E4CA /* VelixApp.swift in Sources */,
+				E667F9B30A537EF00208DEB6 /* WelcomeView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		91F94991B4A70149CFD51738 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2F2BD72FA40C58724DFC2889 /* APIClientTests.swift in Sources */,
+				8FF49F1F00C8B80B1B9D0B69 /* InstanceStoreTests.swift in Sources */,
+				048BCA860DB985CF1A4E2451 /* KeychainStoreTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		5B7903A2EFC7F149E020C3D8 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 38CB2E70B0C252665B9B5A8C /* Velix */;
+			targetProxy = 4654AFE3E69220B5ED8DA3DE /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		239E4143EAC52717B658710C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
+				CODE_SIGN_ENTITLEMENTS = Velix/Velix.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				DEVELOPMENT_TEAM = 6L7Y2947XZ;
+				INFOPLIST_FILE = Velix/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Velix;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 2.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.velix.app;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		ADC69413ED7C1872E6C32081 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.velix.app.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Velix.app/Velix";
+			};
+			name = Release;
+		};
+		BBFF723FDAB6F76CF281FB64 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		DBD0865B7EF315DBEE0FBDF2 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		F606A8D3FFDD089DD667B2C0 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.velix.app.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Velix.app/Velix";
+			};
+			name = Debug;
+		};
+		FB9C86950B14FFCDD6D501D0 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
+				CODE_SIGN_ENTITLEMENTS = Velix/Velix.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				DEVELOPMENT_TEAM = 6L7Y2947XZ;
+				INFOPLIST_FILE = Velix/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Velix;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 2.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.velix.app;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		29ADCE6E1FEEB93382AA3E6A /* Build configuration list for PBXProject "Velix" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BBFF723FDAB6F76CF281FB64 /* Debug */,
+				DBD0865B7EF315DBEE0FBDF2 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		86964307A9F1A5AA2D1652D9 /* Build configuration list for PBXNativeTarget "VelixTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F606A8D3FFDD089DD667B2C0 /* Debug */,
+				ADC69413ED7C1872E6C32081 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		CF4899C09BF765D6E69D7E50 /* Build configuration list for PBXNativeTarget "Velix" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FB9C86950B14FFCDD6D501D0 /* Debug */,
+				239E4143EAC52717B658710C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		15E93E388B356CC2564DD8FB /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/firebase/firebase-ios-sdk";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 11.0.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		0D67C9C1EC6B3468588A938B /* FirebaseMessaging */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 15E93E388B356CC2564DD8FB /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseMessaging;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = F81C98185A5B9FFC6E4C9CF0 /* Project object */;
+}

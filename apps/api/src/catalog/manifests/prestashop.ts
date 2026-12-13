@@ -1,0 +1,61 @@
+import type { VelixManifest } from '../catalog.util';
+
+export const prestashopManifest: VelixManifest = {
+  slug: 'prestashop',
+  name: 'PrestaShop',
+  description: 'Loja virtual completa: catálogo, carrinho, pagamentos, frete e painel administrativo (em /admin-velix).',
+  category: 'business',
+  version: '9.2.0',
+  icon: 'https://cdn.jsdelivr.net/gh/selfhst/icons/svg/prestashop.svg',
+  author: 'Velix Official',
+  documentationUrl: 'https://devdocs.prestashop-project.org',
+  repositoryUrl: 'https://github.com/PrestaShop/PrestaShop',
+  minResources: { memoryMb: 1024 },
+  primaryService: 'app',
+  primaryPort: 80,
+  secrets: [{ key: 'DB_PASSWORD' }, { key: 'DB_ROOT_PASSWORD' }, { key: 'ADMIN_PASSWORD', length: 12 }],
+  services: [
+    {
+      name: 'db',
+      image: 'mysql:8.4',
+      environment: {
+        MYSQL_DATABASE: 'prestashop',
+        MYSQL_USER: 'prestashop',
+        MYSQL_PASSWORD: '{{secret:DB_PASSWORD}}',
+        MYSQL_ROOT_PASSWORD: '{{secret:DB_ROOT_PASSWORD}}',
+      },
+      volumes: [{ name: 'db-data', containerPath: '/var/lib/mysql' }],
+    },
+    {
+      name: 'app',
+      image: 'prestashop/prestashop:9.2.0-apache',
+      environment: {
+        DB_SERVER: '{{service:db}}',
+        DB_NAME: 'prestashop',
+        DB_USER: 'prestashop',
+        DB_PASSWD: '{{secret:DB_PASSWORD}}',
+        PS_INSTALL_AUTO: '1',
+        PS_DOMAIN: '{{var:DOMAIN}}',
+        PS_LANGUAGE: 'br',
+        PS_COUNTRY: 'BR',
+        PS_FOLDER_ADMIN: 'admin-velix',
+        ADMIN_MAIL: '{{var:ADMIN_MAIL}}',
+        ADMIN_PASSWD: '{{secret:ADMIN_PASSWORD}}',
+      },
+      variables: [
+        {
+          key: 'DOMAIN',
+          label: 'Domínio da loja',
+          description: 'Só o nome (ex.: loja.suaempresa.com). A instalação usa esse domínio — associe o mesmo no Velix.',
+          type: 'text',
+          default: 'localhost',
+          required: true,
+        },
+        { key: 'ADMIN_MAIL', label: 'E-mail do administrador', type: 'text', default: 'admin@example.com', required: true },
+      ],
+      volumes: [{ name: 'html', containerPath: '/var/www/html' }],
+      ports: [{ port: 80, recommended: true }],
+      dependsOn: ['db'],
+    },
+  ],
+};

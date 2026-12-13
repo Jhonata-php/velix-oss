@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE "ServiceMetricSample" ADD COLUMN "netRxKb" DOUBLE PRECISION,
+ADD COLUMN "netTxKb" DOUBLE PRECISION;

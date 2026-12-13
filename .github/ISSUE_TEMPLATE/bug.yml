@@ -1,0 +1,29 @@
+name: Problema
+description: Algo não funciona como deveria
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: O que aconteceu
+      description: O que você fez, o que esperava e o que viu de fato.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Versão do Velix
+      description: Em Atualizações → versão instalada (ex.: 1.26.2)
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Área
+      options: [Servidores, Deploy / projetos, Domínios / HTTPS, Bancos de dados, Backups, Replicação / standby, Alertas, App mobile, Instalação / atualização, Outro]
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log ou mensagem de erro
+      description: Cole o log da operação (sem senhas nem tokens).
+      render: shell

@@ -1,0 +1,15 @@
+export const CATEGORY_LABEL: Record<string, string> = {
+  monitoring: 'Monitoramento',
+  database: 'Banco de dados',
+  automation: 'Automação',
+  storage: 'Armazenamento',
+  development: 'Desenvolvimento',
+  cms: 'CMS',
+  security: 'Segurança',
+  productivity: 'Produtividade',
+  media: 'Mídia',
+  ai: 'Inteligência artificial',
+  network: 'Redes',
+  games: 'Jogos',
+  business: 'Negócios e atendimento',
+};

@@ -1,0 +1,36 @@
+# Páginas de sistema do Velix — gerado pelo Velix (instalador e painel), não editar.
+# velix-error-fallback: apps dos projetos; velix-panel-error-fallback: painel
+# (sem o 503, que a API do painel usa com mensagem própria). velix-unregistered:
+# domínio sem rota neste servidor (prioridade 1, perde pra qualquer Host real).
+http:
+  middlewares:
+    velix-error-fallback:
+      errors:
+        status:
+          - "502-504"
+        service: velix-error-fallback-svc
+        query: "/_velix/recovering"
+    velix-panel-error-fallback:
+      errors:
+        status:
+          - "502"
+          - "504"
+        service: velix-error-fallback-svc
+        query: "/_velix/recovering"
+  routers:
+    velix-unregistered:
+      rule: "HostRegexp(`^.+$`)"
+      entryPoints:
+        - websecure
+      priority: 1
+      service: velix-error-fallback-svc
+      tls: {}
+  services:
+    velix-error-fallback-svc:
+      loadBalancer:
+        servers:
+          - url: "http://velix-pages:80"
+    velix-maintenance-svc:
+      loadBalancer:
+        servers:
+          - url: "http://velix-web:3000"

@@ -1,0 +1,1452 @@
+generator client {
+  provider = "prisma-client-js"
+
+  // "native" é detectado em tempo de `prisma generate`, e a imagem de build
+  // (node:20-bookworm-slim) não traz o binário do OpenSSL — sem ele o Prisma
+  // não consegue ler a versão e cai no chute "debian-openssl-1.1.x", que não
+  // existe no Bookworm. O runtime então quebra em PrismaClientInitializationError
+  // ("could not locate the Query Engine for debian-openssl-3.0.x"). Declarar o
+  // alvo explicitamente tira a detecção do caminho crítico.
+  //
+  // O mesmo chute errado acontece em servidor ARM64 (ex.: instância Oracle
+  // Cloud/AWS Graviton) — só que a detecção erra pro lado do
+  // "linux-arm64-openssl-1.1.x", igualmente ausente no Bookworm, que só tem
+  // OpenSSL 3. `debian-openssl-3.0.x` sozinho não cobre isso porque é o alvo
+  // x86_64; precisa do par ARM64 explícito também.
+  binaryTargets = ["native", "debian-openssl-3.0.x", "linux-arm64-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                String    @id @default(uuid())
+  name              String
+  email             String    @unique
+  passwordHash      String
+  role              String    @default("admin")
+  createdAt         DateTime  @default(now())
+  /// Segredo TOTP, cifrado. Só existe depois que o usuário confirma um código —
+  /// guardar antes deixaria contas em estado meio-ativado, onde o app já mostra
+  /// códigos mas o login não os exige.
+  totpSecretEnc     String?
+  totpEnabledAt     DateTime?
+  /// Códigos de recuperação, guardados como hash. Perder o celular não pode
+  /// significar perder o painel.
+  recoveryCodesHash String[]  @default([])
+  /// Aprovar o login por notificação no app (além do código). Só vale com o
+  /// TOTP ativo — o código continua sendo a saída quando o celular está sem rede.
+  loginApprovalAt   DateTime?
+
+  sessions             UserSession[]
+  resetTokens          PasswordResetToken[]
+  databaseQueryLogs    DatabaseQueryLog[]
+  deviceTokens         DeviceToken[]
+  webPushSubscriptions WebPushSubscription[]
+  /// Categorias de notificação push (app, painel instalado, navegador) que
+  /// este usuário DESLIGOU — vazio = recebe tudo. Ver push/notification-categories.ts.
+  notificationMuted    String[]                   @default([])
+  alertThresholds      AlertThresholdPreference[]
+  pairingTokens        DevicePairingToken[]
+  loginApprovals       LoginApproval[]
+  apiTokens            ApiToken[]
+  oauthCodes           OAuthCode[]
+}
+
+// Uma linha por login bem-sucedido — o JWT carrega `sid` apontando pra cá.
+// Revogar (revokedAt) derruba o acesso mesmo com um JWT ainda "válido" na
+// assinatura/expiração, o que é o que permite: logout de um dispositivo
+// específico, logout de todas as sessões, e invalidar tudo após redefinir
+// senha. Sem isso, um JWT vazado continuaria valendo até expirar sozinho.
+model UserSession {
+  id         String    @id @default(uuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ip         String?
+  userAgent  String?
+  createdAt  DateTime  @default(now())
+  lastSeenAt DateTime  @default(now())
+  revokedAt  DateTime?
+
+  @@index([userId, revokedAt])
+}
+
+// Token de "esqueci minha senha" — só o hash SHA-256 é gravado; o valor bruto
+// existe apenas no link enviado por e-mail e nunca toca o banco ou os logs.
+// Uso único (usedAt) e expiração curta (~30min); uma nova solicitação invalida
+// qualquer token anterior do mesmo usuário (ver PasswordRecoveryService).
+model PasswordResetToken {
+  id          String    @id @default(uuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash   String    @unique
+  expiresAt   DateTime
+  usedAt      DateTime?
+  createdAt   DateTime  @default(now())
+  requestedIp String?
+  userAgent   String?
+
+  @@index([userId, createdAt])
+}
+
+// Pareamento do app móvel (iOS/Android) via QR code: a pessoa já logada no
+// painel web gera um token de vida curta (ver PairingTokenService), o app
+// escaneia o QR (domínio + token) e troca por uma sessão de verdade —
+// equivalente a um login, sem digitar e-mail/senha no celular. Mesmo padrão
+// de PasswordResetToken (hash no banco, uso único, expira rápido).
+model DevicePairingToken {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, createdAt])
+}
+
+// Trilha de auditoria de segurança mais ampla que LoginAttempt (que só cobre
+// tentativas de login) — cobre todo o ciclo de recuperação/redefinição de
+// senha e sessão. `userId` fica nulo quando o evento não tem um usuário real
+// associado (ex.: recuperação pedida pra um e-mail que não existe) — sem
+// revelar isso na resposta ao cliente, só no registro interno.
+model AuditLog {
+  id        String   @id @default(uuid())
+  userId    String?
+  email     String?
+  event     String
+  ip        String?
+  userAgent String?
+  metadata  Json?
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([event, createdAt])
+}
+
+// Trilha de auditoria de login — nunca grava a senha, só o desfecho.
+// Consultada pelo `velix doctor` e por telas futuras de segurança/admin.
+model LoginAttempt {
+  id        String   @id @default(uuid())
+  email     String
+  ip        String
+  success   Boolean
+  createdAt DateTime @default(now())
+
+  @@index([email, createdAt])
+}
+
+// Histórico de verificações de atualização (tela "Atualizações"). Cada
+// consulta à API de Releases do GitHub — manual ou por polling — grava uma
+// linha aqui. Não representa o ciclo de vida de uma instalação de atualização
+// (isso é a fase seguinte, ainda não implementada); é só o registro de "o que
+// a gente viu, e quando".
+model UpdateCheck {
+  id               String    @id @default(uuid())
+  checkedAt        DateTime  @default(now())
+  installedVersion String
+  latestVersion    String?
+  channel          String    @default("stable")
+  updateAvailable  Boolean   @default(false)
+  releaseUrl       String?
+  publishedAt      DateTime?
+  // Populado quando a consulta ao GitHub falha (rate limit, token inválido,
+  // repositório privado sem acesso, rede) — o registro existe mesmo assim
+  // pra a tela mostrar "última tentativa falhou" em vez de nada.
+  error            String?
+
+  @@index([checkedAt])
+}
+
+/// Atualizações de fato aplicadas — não é a mesma coisa que UpdateCheck, que só
+/// registra consultas ao GitHub. Gravado no start da API quando a versão do
+/// arquivo VERSION difere da última conhecida: esse é exatamente o momento em
+/// que a troca terminou, e é o único sinal confiável, já que a atualização
+/// acontece fora do painel (instalador rodando por SSH).
+model UpdateEvent {
+  id          String   @id @default(uuid())
+  appliedAt   DateTime @default(now())
+  fromVersion String?
+  toVersion   String
+  /// Quem rodou o instalador — o install.sh grava SUDO_USER no .env. Fica
+  /// "desconhecido" se a atualização foi feita por fora dele.
+  appliedBy   String   @default("desconhecido")
+
+  @@index([appliedAt])
+}
+
+enum ServerStatus {
+  PENDING
+  ONLINE
+  OFFLINE
+  ERROR
+}
+
+enum AuthMethod {
+  PASSWORD
+  PRIVATE_KEY
+}
+
+// ponytail: uma conta ativa por instalação (o serviço usa a mais recente).
+// Virar tabela multi-conta de verdade quando existir mais de um token/zona
+// isolado por equipe ou provedor.
+model CloudflareAccount {
+  id          String   @id @default(uuid())
+  email       String?
+  apiTokenEnc String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Server {
+  id                 String       @id @default(uuid())
+  name               String
+  description        String?
+  /// Servidor onde o próprio Velix roda. Registrado automaticamente pelo
+  /// instalador (ver LocalServerService): o painel fala com o host por SSH,
+  /// pelo mesmo caminho de qualquer servidor remoto — nada de caminho especial
+  /// no motor de implantação. Não pode ser removido pelo usuário, porque
+  /// voltaria a ser criado no próximo start da API.
+  isLocal            Boolean      @default(false)
+  publicIp           String?
+  privateIp          String?
+  hostname           String?
+  sshPort            Int          @default(22)
+  sshUser            String
+  authMethod         AuthMethod   @default(PASSWORD)
+  // ponytail: credencial única cifrada com AES-256-GCM (ver ssh/crypto.util.ts).
+  // Rotação de chave por servidor e Vault externo entram quando houver mais de um operador confiável.
+  credentialEnc      String
+  status             ServerStatus @default(PENDING)
+  osName             String?
+  osVersion          String?
+  packageManager     String?
+  dockerInstalled    Boolean      @default(false)
+  dockerVersion      String?
+  // ponytail: colunas do EasyPanel mantidas só pra não quebrar a leitura de
+  // servidores já cadastrados (migração segura — etapa 1). Nenhum fluxo novo
+  // escreve nelas; some da experiência via frontend. Dropar só quando não
+  // houver mais nenhuma linha com easypanelInstalled=true.
+  easypanelInstalled Boolean      @default(false)
+  easypanelUrl       String?
+  // Proxy reverso nativo do Velix (substitui o EasyPanel como plataforma).
+  traefikInstalled   Boolean      @default(false)
+  traefikVersion     String?
+  // Estado da plataforma Velix no servidor: NOT_PREPARED | PREPARING | READY | DEGRADED | ERROR
+  platformState      String       @default("NOT_PREPARED")
+  metrics            Json?
+  metricsCheckedAt   DateTime?
+  lastCheckedAt      DateTime?
+  tags               String[]     @default([])
+  environment        String?
+  // Domínio candidato a virar o domínio do próprio painel (ver
+  // TraefikService.addPanelDomainCandidate/promotePanelDomain) — só existe no
+  // servidor local (isLocal=true). Fica com uma rota Traefik já ativa,
+  // aguardando DNS/certificado confirmarem antes de "promover" (trocar
+  // VELIX_DOMAIN de verdade e reiniciar api/web). Null quando não há troca em
+  // andamento.
+  pendingPanelDomain String?
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  databaseInstances       DatabaseInstance[]
+  metricSamples           ServerMetricSample[]
+  mirrorAsSource          ServerMirror?              @relation("MirrorSource")
+  mirrorsAsTarget         ServerMirror[]             @relation("MirrorTarget")
+  domains                 Domain[]
+  applications            Application[]
+  alertThresholdOverrides AlertThresholdPreference[]
+}
+
+enum DomainStatus {
+  PENDING // criado, ainda não verificado/roteando
+  ACTIVE // roteando e respondendo em HTTPS
+  ERROR // falha ao emitir certificado ou registrar DNS
+}
+
+// Domínio roteado pelo Traefik do servidor. `applicationId` é opcional: um
+// domínio pode apontar pra uma porta solta (fase anterior) ou pra uma
+// aplicação implantada pelo Velix — quando a aplicação existe, o Traefik
+// roteia pro nome do container na rede velix-proxy em vez do host.
+model Domain {
+  id                 String       @id @default(uuid())
+  serverId           String
+  server             Server       @relation(fields: [serverId], references: [id], onDelete: Cascade)
+  applicationId      String?
+  application        Application? @relation(fields: [applicationId], references: [id], onDelete: SetNull)
+  hostname           String       @unique
+  // Nome do serviço (dentro da aplicação) que recebe a rota — null pras portas soltas da fase anterior.
+  serviceName        String?
+  targetPort         Int
+  createDnsRecord    Boolean      @default(true)
+  /// Proxy da Cloudflare (nuvem laranja) no registro DNS criado — false é
+  /// "somente DNS" (nuvem cinza), o padrão de sempre antes deste campo existir.
+  proxied            Boolean      @default(false)
+  cloudflareRecordId String?
+  cloudflareZoneId   String?
+  status             DomainStatus @default(PENDING)
+  lastError          String?
+  lastCheckedAt      DateTime?
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  /// Modo de manutenção: todo visitante vê a página de manutenção, exceto os
+  /// IPs em `maintenanceAllowedIps` (lista vazia = ninguém fica de fora).
+  maintenanceEnabled     Boolean @default(false)
+  maintenanceTitle       String?
+  maintenanceDescription String?
+  /// IPs separados por vírgula — sem tabela própria porque é sempre lido/
+  /// escrito por inteiro junto com o domínio, nunca individualmente.
+  maintenanceAllowedIps  String?
+
+  /// Monitor de site (UptimeService): GET https://<hostname> de fora do
+  /// container a cada minuto. Qualquer resposta HTTP < 500 conta como no ar.
+  lastProbeAt     DateTime?
+  lastProbeOk     Boolean?
+  lastProbeStatus Int?
+  lastProbeMs     Int?
+  lastProbeError  String?
+  probeFailures   Int       @default(0)
+  downSince       DateTime?
+
+  /// Validade do certificado HTTPS (lida pelo monitor de site, no máximo uma
+  /// vez por hora) — o Let's Encrypt renova sozinho; vencendo em < 14 dias é
+  /// sinal de que a renovação está falhando.
+  certExpiresAt DateTime?
+  certCheckedAt DateTime?
+
+  /// Aparece na página de status pública (/status).
+  showOnStatusPage   Boolean          @default(false)
+  /// Nome mostrado na página de status (vazio = o próprio domínio).
+  statusPageName     String?
+  /// Pasta da página de status em que o domínio aparece (null = solto).
+  statusPageGroupId  String?
+  statusPageGroup    StatusPageGroup? @relation(fields: [statusPageGroupId], references: [id], onDelete: SetNull)
+  /// Ordem dentro da pasta (ou entre os soltos).
+  statusPagePosition Int              @default(0)
+  /// Mostra o endereço embaixo do nome na página de status (por site).
+  statusPageShowHost Boolean          @default(true)
+
+  uptimeDays DomainUptimeDay[]
+
+  @@index([serverId])
+}
+
+/// Uma linha por domínio por dia (UTC): quantas sondagens do monitor de site
+/// deram certo. Dá o "% no ar" dos últimos 90 dias sem guardar cada minuto.
+model DomainUptimeDay {
+  domainId String
+  domain   Domain @relation(fields: [domainId], references: [id], onDelete: Cascade)
+  /// "AAAA-MM-DD"
+  day      String
+  okCount  Int    @default(0)
+  total    Int    @default(0)
+
+  @@id([domainId, day])
+}
+
+/// Visitante da página de status pública que pediu aviso de queda/volta
+/// (Web Push, sem login). Separado de WebPushSubscription, que é de usuário
+/// do painel e recebe todos os alertas.
+model StatusPageSubscriber {
+  id        String   @id @default(uuid())
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+}
+
+/// Pasta da página de status: junta vários domínios numa linha só, com
+/// situação e histórico combinados; abre pra mostrar cada um.
+model StatusPageGroup {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  position    Int      @default(0)
+  /// Começa aberta (mostrando os serviços) ou fechada.
+  expanded    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  domains     Domain[]
+}
+
+/// Página de status pública — sempre uma linha só (id fixo "default").
+model StatusPageSettings {
+  id          String  @id @default("default")
+  enabled     Boolean @default(false)
+  title       String  @default("Status dos serviços")
+  description String?
+}
+
+enum ApplicationStatus {
+  /// Projeto recém-criado, ainda sem nenhum serviço implantado dentro dele.
+  EMPTY
+  DEPLOYING
+  RUNNING
+  STOPPED
+  ERROR
+  REMOVING
+}
+
+enum ApplicationEnvironment {
+  PRODUCTION
+  STAGING
+  DEVELOPMENT
+  LAB
+}
+
+// Projeto do Velix: um diretório com UM docker-compose.yml no servidor
+// (`docker compose -p <slug>`), que pode reunir serviços implantados de
+// origens diferentes — cada implantação (manifesto do catálogo ou repositório
+// Git) vira uma linha em `ProjectDeployment`; o compose gravado no servidor é
+// o merge de todas elas (ver `mergeComposeFragments`). Nasce vazio
+// (status EMPTY) e ganha serviços conforme o usuário implanta dentro dele.
+model Application {
+  id              String                 @id @default(uuid())
+  serverId        String
+  server          Server                 @relation(fields: [serverId], references: [id], onDelete: Cascade)
+  name            String
+  slug            String                 @unique
+  description     String?
+  environment     ApplicationEnvironment @default(PRODUCTION)
+  tags            String[]               @default([])
+  status          ApplicationStatus      @default(EMPTY)
+  // Compose efetivamente aplicado no servidor — merge de todas as
+  // `ProjectDeployment` do projeto. Vazio enquanto o projeto não tem nenhum
+  // serviço. Guardado (e não só regenerado on-the-fly) pra permitir
+  // diff/rollback quando essa feature existir.
+  composeRendered String                 @default("")
+  containerNames  String[]               @default([])
+  lastError       String?
+  deployedAt      DateTime               @default(now())
+  updatedAt       DateTime               @updatedAt
+
+  domains        Domain[]
+  services       ProjectService[]
+  deployments    ProjectDeployment[]
+  deploymentRuns ProjectDeploymentRun[]
+  hostInstall    HostInstall?
+
+  @@index([serverId])
+}
+
+/// Histórico de execuções de deploy/redeploy de uma Application — cada
+/// clique em "Implantar" (ou push que dispara o webhook) vira uma linha
+/// aqui, com o log acumulado, pra dar pra ver o que rodou depois do fato.
+model ProjectDeploymentRun {
+  id            String      @id @default(uuid())
+  applicationId String
+  application   Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  deploymentId  String?
+
+  /// "manual" | "webhook"
+  trigger           String
+  /// "RUNNING" | "SUCCESS" | "ERROR" | "SUPERSEDED" (substituído por um deploy
+  /// manual mais recente do mesmo projeto — ver GitDeployService.redeploy)
+  status            String    @default("RUNNING")
+  commitSha         String?
+  commitMessage     String?
+  triggeredByUserId String?
+  error             String?
+  log               String?
+  startedAt         DateTime  @default(now())
+  finishedAt        DateTime?
+
+  @@index([applicationId, startedAt])
+}
+
+/// Uma implantação — de UM manifesto do catálogo ou de UM repositório Git —
+/// dentro de um projeto. Um projeto pode ter várias (ex.: seu app via Git +
+/// um Postgres avulso do catálogo, lado a lado no mesmo `Application`).
+model ProjectDeployment {
+  id               String      @id @default(uuid())
+  applicationId    String
+  application      Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  /// "catalog" (manifesto curado) ou "git" (repositório do usuário). O motor de
+  /// implantação é o mesmo dali pra frente — muda só como a imagem nasce:
+  /// puxada de um registro ou construída no servidor a partir do código.
+  sourceType       String      @default("catalog")
+  /// Só para sourceType="catalog".
+  manifestSlug     String?
+  manifestVersion  String?
+  // Nomes dos serviços opcionais do manifesto que o usuário escolheu incluir —
+  // os obrigatórios não precisam estar aqui (sempre implícitos). Junto de
+  // manifestSlug, é o que permite reconfigurar o compose ao adicionar um
+  // serviço novo depois do deploy inicial.
+  selectedServices String[]    @default([])
+  // Compose renderizado só desta implantação (não o do projeto inteiro) —
+  // guardado pra `removeService`/`addService` conseguirem recompor o merge
+  // sem precisar re-renderizar todas as outras implantações do projeto a
+  // partir do manifesto delas de novo.
+  composeRendered  String      @default("")
+  // Segredos gerados no deploy (ex.: senha de banco), cifrados como um blob JSON —
+  // mesmo padrão AES-256-GCM já usado pra credenciais SSH/Cloudflare.
+  secretsEnc       String?
+  // Valores de `{{var:...}}` resolvidos no deploy (não sensíveis — texto puro).
+  // Reaproveitado ao adicionar um serviço depois, senão o compose recalculado
+  // voltaria os valores pro padrão do manifesto e recriaria os containers já
+  // no ar com uma configuração diferente da que o usuário escolheu.
+  variablesJson    String?
+  /// Volumes Docker nomeados que o usuário adicionou à mão pela aba Armazenamento,
+  /// além dos que o manifesto declara. JSON: { [serviço]: { name, containerPath }[] }.
+  /// Reaplicado em todo renderCompose() pra não sumir quando o compose é
+  /// recalculado. Só sourceType="catalog" — no Git os volumes já moram no composeRendered.
+  extraVolumesJson String?
+  /// Só para sourceType="git". A URL fica em claro (não é segredo); o token de
+  /// acesso, quando existe, é cifrado à parte.
+  repoUrl          String?
+  gitRef           String?
+  /// "dockerfile" ou "nixpacks".
+  buildMethod      String?
+  dockerfilePath   String?
+  /// Token de acesso a repositório privado, cifrado com AES-256-GCM — mesmo
+  /// padrão das credenciais SSH. Nunca volta em nenhuma resposta da API.
+  /// Preenchido quando o usuário digita um token avulso; quando ele escolhe uma
+  /// conta salva, o token vem de `gitAccount`.
+  repoTokenEnc     String?
+  gitAccountId     String?
+  gitAccount       GitAccount? @relation(fields: [gitAccountId], references: [id], onDelete: SetNull)
+  /// Reimplantar sozinho quando chegar um push na branch acompanhada.
+  autoDeploy       Boolean     @default(false)
+  /// Segredo do webhook — é ele que autentica a chamada vinda da forja, já que
+  /// não há sessão de usuário nesse caminho. Único por implantação: vazar um
+  /// não dá acesso a redeployar as outras.
+  webhookSecret    String?     @unique
+  /// Id do webhook criado automaticamente no GitHub (ver
+  /// GitDeployService.tryCreateGitHubWebhook) — guardado só pra remover de lá
+  /// quando o autodeploy é desligado. Nulo quando a criação automática falhou
+  /// (repositório não é do GitHub, token sem permissão, etc.) e a pessoa colou
+  /// a URL manualmente — nesse caso não há nada nosso pra limpar no GitHub.
+  githubWebhookId  Int?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  services ProjectService[]
+
+  @@index([applicationId])
+}
+
+/// Conta de forja Git salva em Configurações, para não digitar o mesmo token a
+/// cada implantação. O token é cifrado com AES-256-GCM (mesmo padrão das
+/// credenciais SSH) e nunca volta em nenhuma resposta da API — a tela mostra
+/// só o rótulo e os últimos caracteres, o suficiente pra identificar qual é.
+model GitAccount {
+  id       String  @id @default(uuid())
+  label    String
+  host     String  @default("github.com")
+  username String?
+
+  /// "token" (Personal Access Token colado à mão) ou "github_app" (App
+  /// auto-registrado via manifest — só disponível pra host="github.com").
+  authMethod String @default("token")
+
+  /// Só para authMethod="token".
+  tokenEnc  String?
+  /// Últimos 4 caracteres, em claro, só para exibição. Só para authMethod="token".
+  tokenHint String?
+
+  /// Campos de authMethod="github_app" — todos nulos pras contas de token.
+  githubAppId    String?
+  githubAppSlug  String?
+  installationId String?
+  /// JSON cifrado com clientId/clientSecret/privateKeyPem/webhookSecret —
+  /// mesmo padrão AES-256-GCM de blob JSON já usado em
+  /// ProjectDeployment.secretsEnc/AlertChannel.configEnc.
+  credentialsEnc String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  deployments ProjectDeployment[]
+}
+
+/// Destino de notificação. O `config` é cifrado porque carrega URL de webhook
+/// (que é segredo — quem a tem posta no canal) e token de bot.
+model AlertChannel {
+  id        String   @id @default(uuid())
+  label     String
+  /// discord | telegram | webhook
+  type      String
+  configEnc String
+  enabled   Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  deliveries AlertDelivery[]
+}
+
+/// Uma linha por alerta enviado. Existe por dois motivos: mostrar histórico e,
+/// principalmente, evitar reenvio — sem isso a checagem a cada 5 minutos
+/// repetiria "disco cheio" 288 vezes por dia até alguém agir, e o canal viraria
+/// ruído que ninguém mais lê.
+model AlertDelivery {
+  id          String       @id @default(uuid())
+  channelId   String
+  channel     AlertChannel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  /// Identidade do problema, não do envio: "server-offline:<id>". Reenvia só
+  /// quando o estado se resolve e volta a acontecer.
+  fingerprint String
+  title       String
+  body        String
+  ok          Boolean      @default(true)
+  error       String?
+  sentAt      DateTime     @default(now())
+
+  @@index([fingerprint, sentAt])
+}
+
+/// Estado atual de cada condição monitorada, para saber quando ela abre e quando
+/// fecha. Sem isso não há como mandar "voltou ao normal", que é metade do valor
+/// de um alerta.
+model AlertState {
+  fingerprint String   @id
+  /// Título legível do alerta aberto — o "resolvido" usa isto em vez da
+  /// fingerprint crua.
+  title       String?
+  openedAt    DateTime @default(now())
+  lastSeenAt  DateTime @updatedAt
+}
+
+/// Backup do banco do Velix e do .env. Uma linha por execução — o histórico é o
+/// que permite saber que o agendamento parou de rodar, coisa que um arquivo
+/// solto no disco não conta.
+model BackupRun {
+  id             String    @id @default(uuid())
+  startedAt      DateTime  @default(now())
+  finishedAt     DateTime?
+  /// RUNNING | SUCCESS | ERROR
+  status         String    @default("RUNNING")
+  /// "scheduled" ou "manual" — distinguir importa pra diagnosticar agendamento.
+  trigger        String    @default("scheduled")
+  fileName       String?
+  sizeBytes      Int?
+  error          String?
+  /// Enviado pro destino externo (BackupSettings.destinationId).
+  uploadedRemote Boolean   @default(false)
+  /// Backup local deu certo mas o envio externo falhou.
+  remoteError    String?
+
+  @@index([startedAt])
+}
+
+/// Configuração do backup do próprio Velix — sempre uma linha só (id fixo
+/// "default"). Antes disso o horário era fixo no código (03:15) e a
+/// retenção só vinha de env var (VELIX_BACKUP_RETENTION_DAYS); agora dá pra
+/// ajustar pela tela, igual já era possível por banco em DatabaseBackupConfig.
+model BackupSettings {
+  id            String  @id @default("default")
+  /// "HH:mm" — casado por hora com BackupService.scheduled() (granularidade
+  /// de minuto exata não é garantida, mesma simplificação de
+  /// DatabaseBackupService.scheduledSweep).
+  scheduledAt   String  @default("03:15")
+  retentionDays Int     @default(14)
+  /// Destino externo (FTP/SFTP/S3 de BackupDestination) pra onde o dump do
+  /// painel + .env são enviados depois de gravados localmente — sem isto o
+  /// backup morre junto com o disco do servidor do painel.
+  destinationId String?
+}
+
+/// Configuração da faxina automática de disco (JanitorService) — sempre uma
+/// linha só (id fixo "default"), mesmo padrão de BackupSettings. `scheduledAt`
+/// é casado por hora, não por minuto exato.
+model JanitorSettings {
+  id          String  @id @default("default")
+  enabled     Boolean @default(true)
+  scheduledAt String  @default("04:00")
+  /// Resultado da última execução — persistido pra não sumir da tela a cada
+  /// reinício/atualização da API (antes vivia só em memória).
+  lastRunJson Json?
+}
+
+/// Bloqueio de conta por tentativas falhas. Separado de LoginAttempt (que é
+/// trilha de auditoria, append-only) porque aqui o estado é mutável e
+/// consultado a cada login.
+model AccountLock {
+  email       String    @id
+  failedCount Int       @default(0)
+  lockedUntil DateTime?
+  updatedAt   DateTime  @updatedAt
+}
+
+enum ProjectServiceStatus {
+  DEPLOYING
+  RUNNING
+  STOPPED
+  ERROR
+}
+
+// Um componente (container) dentro de um projeto — o projeto (Application)
+// deixa de ser um container isolado e passa a ter vários desses, cada um
+// com ciclo de vida próprio (iniciar/parar/reiniciar individualmente).
+model ProjectService {
+  id                       String               @id @default(uuid())
+  applicationId            String
+  application              Application          @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  // De qual implantação (manifesto ou repo Git) este container veio — decide
+  // que abas mostrar na tela do serviço (ex.: "Fonte" só existe pra Git) e
+  // permite achar o manifesto certo pra "adicionar serviço opcional".
+  deploymentId             String
+  deployment               ProjectDeployment    @relation(fields: [deploymentId], references: [id], onDelete: Cascade)
+  // Nome do serviço dentro do compose (ex.: "app", "db", "onlyoffice") — igual
+  // ao `name` declarado no VelixManifestService de origem. Chave funcional
+  // (compose/container/rota) — nunca editável pelo usuário.
+  name                     String
+  // Apelido editável só de exibição (ex.: "n8n" em vez de "app") — não afeta
+  // compose/container/rota, que continuam usando `name`. Preenchido com o
+  // nome do catálogo (`manifest.name`) no deploy do serviço principal; null
+  // volta a mostrar `name` cru.
+  displayName              String?
+  image                    String
+  containerName            String
+  required                 Boolean              @default(true)
+  /// Flag "replicar este serviço": quando true, os volumes DESTE serviço
+  /// vivem num subvolume btrfs sob /var/lib/velix/repl/@live/<slug>/ e são
+  /// enviados ao servidor standby do ServerMirror a cada snapshotIntervalSec.
+  /// Granularidade é o serviço, não o projeto — um projeto pode ter só o
+  /// banco replicado e o resto não.
+  replicationEnabled       Boolean              @default(false)
+  /// Desligado de propósito pelo usuário — a proteção automática do cluster
+  /// não religa.
+  replicationOptOut        Boolean              @default(false)
+  status                   ProjectServiceStatus @default(DEPLOYING)
+  // Porta do host publicada pra este container (ex.: pra conectar um cliente
+  // de banco de fora) — null enquanto não publicada. Só a porta muda; a
+  // porta DENTRO do container é sempre a mesma do manifesto.
+  publishedPort            Int?
+  /// Restringe quem alcança `publishedPort` de fora — CIDR (ex.:
+  /// "203.0.113.4/32" pra um IP só, "10.0.0.0/24" pra um bloco). Null =
+  /// aberto pra qualquer origem (0.0.0.0/0). Só tem efeito com publishedPort
+  /// preenchido; vira regra de firewall (ufw), não afeta o bind do Docker,
+  /// que continua em todas as interfaces — a restrição de origem é
+  /// responsabilidade do firewall, não do container.
+  publishedPortAllowedCidr String?
+  /// Protocolo da porta publicada: "tcp" | "udp" | "both". Null = TCP
+  /// (registros de antes da coluna existir, quando só TCP era possível).
+  publishedPortProtocol    String?
+  /// Overrides de container da aba "Avançado" (init/tini, comando, cap_add/
+  /// cap_drop, sysctls) — aplicados no compose só a partir do próximo deploy,
+  /// ver `applyAdvancedConfigsToCompose`. Null = nenhum override.
+  advancedConfig           Json?
+  createdAt                DateTime             @default(now())
+  updatedAt                DateTime             @updatedAt
+
+  backupConfig        DatabaseBackupConfig?
+  backupRuns          DatabaseBackupRun[]
+  volumeBackupConfigs VolumeBackupConfig[]
+  queryLogs           DatabaseQueryLog[]
+  metricSamples       ServiceMetricSample[]
+  scheduledTasks      ScheduledTask[]
+
+  @@unique([applicationId, name])
+  @@index([applicationId])
+  @@index([deploymentId])
+}
+
+// ponytail: mesmo padrão de ServerMetricSample — uma amostra por chamada de
+// `getServiceStats` (o front já faz polling de 5 em 5s enquanto a aba de
+// Recursos/visão geral está aberta), podada pros últimos 7 dias na hora de
+// gravar, sem job de limpeza separado.
+model ServiceMetricSample {
+  id               String         @id @default(uuid())
+  projectServiceId String
+  projectService   ProjectService @relation(fields: [projectServiceId], references: [id], onDelete: Cascade)
+  cpuPercent       Float?
+  memUsedMb        Float?
+  memTotalMb       Float?
+  // Total acumulado desde que o container subiu (mesmo formato de
+  // `docker stats --format '{{.NetIO}}'`, em KB) — não é uma taxa. A taxa
+  // (KB/s) mostrada no sparkline de "Rede" é derivada disso comparando
+  // amostras consecutivas, em `computeNetworkThroughputKb`.
+  netRxKb          Float?
+  netTxKb          Float?
+  capturedAt       DateTime       @default(now())
+
+  @@index([projectServiceId, capturedAt])
+}
+
+/// Conexão FTP/SFTP salva pra onde um backup de banco pode ser enviado —
+/// configurada uma vez em Configurações, reaproveitável por vários bancos
+/// (mesmo padrão de GitAccount pra contas de forja).
+model BackupDestination {
+  id            String   @id @default(uuid())
+  label         String
+  /// "ftp" | "ftps" | "sftp" | "s3"
+  protocol      String
+  /// FTP/SFTP: endereço do servidor. S3: endpoint customizado (S3-compatível
+  /// — MinIO, R2, B2...); vazio usa o endpoint padrão da AWS pra `region`.
+  host          String?
+  /// Sem sentido pra "s3" (endpoint já embute a porta quando precisa).
+  port          Int?
+  /// FTP/SFTP: usuário. S3: access key id.
+  username      String
+  /// Cifrado com o mesmo padrão AES-256-GCM já usado em GitAccount/Server.
+  /// FTP/SFTP: senha. S3: secret access key.
+  credentialEnc String
+  /// FTP/SFTP: diretório remoto. S3: prefixo dentro do bucket.
+  remotePath    String   @default("/")
+  /// Só "s3".
+  bucket        String?
+  /// Só "s3" — padrão "us-east-1" quando omitido.
+  region        String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  backupConfigs       DatabaseBackupConfig[]
+  volumeBackupConfigs VolumeBackupConfig[]
+}
+
+/// Agendamento de backup de UM banco (ProjectService) — 1:1, cada banco tem
+/// no máximo uma configuração.
+model DatabaseBackupConfig {
+  id               String         @id @default(uuid())
+  projectServiceId String         @unique
+  projectService   ProjectService @relation(fields: [projectServiceId], references: [id], onDelete: Cascade)
+
+  /// "HH:mm" (fuso do servidor da API) — null = sem agendamento automático, só manual.
+  scheduledAt   String?
+  retentionDays Int     @default(14)
+
+  /// Nome do banco/schema a dumpar — null = tenta resolver do manifesto/env
+  /// (resolvedDatabaseName), que cai pro nome fixo "app" quando não acha nada,
+  /// e esse nome pode não existir de verdade na instância (causa comum de
+  /// "Unknown database" no mysqldump). Selecionável na aba Backups.
+  database String?
+
+  destinationId String?
+  destination   BackupDestination? @relation(fields: [destinationId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+/// Histórico de execuções de backup de um banco — mesmo padrão do BackupRun
+/// já usado pro backup do próprio Velix (apps/api/prisma/schema.prisma, model BackupRun).
+model DatabaseBackupRun {
+  id               String         @id @default(uuid())
+  projectServiceId String
+  projectService   ProjectService @relation(fields: [projectServiceId], references: [id], onDelete: Cascade)
+
+  /// "scheduled" | "manual"
+  trigger        String
+  /// "RUNNING" | "SUCCESS" | "ERROR"
+  status         String
+  fileName       String?
+  sizeBytes      Int?
+  uploadedRemote Boolean   @default(false)
+  error          String?
+  startedAt      DateTime  @default(now())
+  finishedAt     DateTime?
+
+  @@index([projectServiceId])
+}
+
+/// Agendamento de backup de UM volume Docker de um serviço — N:1 (diferente
+/// de DatabaseBackupConfig, que é 1:1): um serviço pode ter vários volumes
+/// montados (dados + uploads + config, por exemplo), cada um com sua própria
+/// agenda/destino/retenção.
+model VolumeBackupConfig {
+  id               String         @id @default(uuid())
+  projectServiceId String
+  projectService   ProjectService @relation(fields: [projectServiceId], references: [id], onDelete: Cascade)
+
+  /// Identidade estável (nome do volume Docker, ou — pra bind mount — o
+  /// caminho no host sanitizado) — usada em nome de arquivo e como chave
+  /// única; não necessariamente o que vai no `docker run -v`, ver `mountSource`.
+  volumeName String
+
+  /// O que de fato entra no `docker run -v <mountSource>:/origem:ro` — nome
+  /// do volume (mountType="volume") ou caminho absoluto no host
+  /// (mountType="bind"). Default "" (não "" real) só existe pra migração de
+  /// linhas antigas, de antes de bind mount ser suportado, onde
+  /// mountSource sempre igual a volumeName (nome de volume nunca precisou
+  /// de sanitização) — `run()` cai pra `volumeName` quando vazio.
+  mountSource String @default("")
+  /// "volume" | "bind"
+  mountType   String @default("volume")
+
+  /// "HH:mm" (fuso do servidor da API) — null = sem agendamento automático, só manual.
+  scheduledAt   String?
+  retentionDays Int     @default(14)
+
+  destinationId String?
+  destination   BackupDestination? @relation(fields: [destinationId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  runs VolumeBackupRun[]
+
+  @@unique([projectServiceId, volumeName])
+}
+
+/// Histórico de execuções de backup de um volume — mesmo padrão de DatabaseBackupRun.
+model VolumeBackupRun {
+  id       String             @id @default(uuid())
+  configId String
+  config   VolumeBackupConfig @relation(fields: [configId], references: [id], onDelete: Cascade)
+
+  /// "scheduled" | "manual"
+  trigger        String
+  /// "RUNNING" | "SUCCESS" | "ERROR"
+  status         String
+  fileName       String?
+  sizeBytes      Int?
+  uploadedRemote Boolean   @default(false)
+  error          String?
+  startedAt      DateTime  @default(now())
+  finishedAt     DateTime?
+
+  @@index([configId, startedAt])
+}
+
+// ponytail: um espelho por servidor de origem (1 destino) — cobre o caso
+// pedido (A -> B automático). Fan-out pra vários destinos vira modelo
+// many-to-many quando surgir um caso real de mais de um espelho por origem.
+model ServerMirror {
+  id                  String    @id @default(uuid())
+  sourceServerId      String    @unique
+  sourceServer        Server    @relation("MirrorSource", fields: [sourceServerId], references: [id], onDelete: Cascade)
+  targetServerId      String
+  targetServer        Server    @relation("MirrorTarget", fields: [targetServerId], references: [id], onDelete: Cascade)
+  // PREPARING | SYNCING | HEALTHY | DEGRADED | ERROR | PROMOTED — ver replication.service.ts
+  status              String    @default("PREPARING")
+  imageSizeGb         Int       @default(20)
+  snapshotIntervalSec Int       @default(60)
+  lastSyncAt          DateTime?
+  lastSyncError       String?
+  /// Último preparo do standby (compose, imagens e segredos das apps
+  /// replicadas copiados pro destino, containers criados e parados).
+  lastStageAt         DateTime?
+  lastStageError      String?
+  /// Failover manual: o standby assumiu as apps replicadas. Com isto setado o
+  /// ciclo não roda mais (o wrapper do standby recusa envios pros subs
+  /// promovidos) e o painel trata as apps como vivendo no destino.
+  promotedAt          DateTime?
+  /// Máquina do tempo: histórico de snapshots no servidor dono — um por
+  /// minuto na última `keepMinutes`, por hora nas últimas `keepHours`, por
+  /// dia nos últimos `keepDays` (ver pruneFunctions).
+  keepMinutes         Int       @default(60)
+  keepHours           Int       @default(24)
+  keepDays            Int       @default(7)
+  /// Alerta quando a cópia de algum projeto fica mais atrasada que isto (s).
+  lagAlertSec         Int       @default(300)
+  /// Cópia conferida: sobe cada banco da cópia num container isolado a cada X horas (0 = desligado).
+  verifyEveryHours    Int       @default(24)
+  createdAt           DateTime  @default(now())
+}
+
+/// Uma linha por projeto a cada ciclo de replicação (lida do status.json) —
+/// alimenta o gráfico de atraso e o alerta. Podada em 48 h.
+model ReplicationSample {
+  id             String   @id @default(uuid())
+  sourceServerId String
+  sub            String
+  at             DateTime
+  /// Atraso da cópia no momento do ciclo: agora − último snapshot que chegou ao outro nó.
+  lagSec         Int
+  bytes          BigInt   @default(0)
+  secs           Int      @default(0)
+  ok             Boolean  @default(true)
+  kind           String   @default("")
+
+  @@index([sourceServerId, at])
+  @@index([sub, at])
+}
+
+/// Cópia conferida: o banco da cópia (no outro nó) subiu num container
+/// isolado e respondeu a uma consulta?
+model ReplicationCheck {
+  id             String   @id @default(uuid())
+  applicationId  String
+  serviceName    String
+  sourceServerId String
+  targetServerId String
+  /// Snapshot conferido (AAAAMMDDTHHMMSSZ).
+  snapshot       String   @default("")
+  ok             Boolean
+  detail         String   @default("")
+  durationMs     Int      @default(0)
+  checkedAt      DateTime @default(now())
+
+  @@index([applicationId, serviceName, checkedAt])
+}
+
+// ponytail: uma amostra por coleta (~10s de intervalo no front), podada pra
+// manter só os últimos 7 dias — sem job de limpeza separado, a poda roda
+// junto de cada inserção.
+model ServerMetricSample {
+  id                 String   @id @default(uuid())
+  serverId           String
+  server             Server   @relation(fields: [serverId], references: [id], onDelete: Cascade)
+  loadAvg1           Float?
+  memUsedMb          Int?
+  memTotalMb         Int?
+  diskPercent        Float?
+  cpuPercent         Float?
+  temperatureCelsius Float?
+  /// Contadores crus de /proc/stat (idle e total) desta leitura — guardados
+  /// pra calcular `cpuPercent` da PRÓXIMA coleta como delta contra estes,
+  /// em vez de medir com um `sleep 1` dentro do comando SSH. Uma janela de
+  /// 1s é ruidosa (rajada de CPU de meio segundo vira 100% na amostra
+  /// inteira); o delta entre coletas reais (minutos de intervalo) suaviza
+  /// isso do mesmo jeito que qualquer ferramenta de monitoramento faz.
+  cpuTicksTotal      BigInt?
+  cpuTicksIdle       BigInt?
+  capturedAt         DateTime @default(now())
+
+  @@index([serverId, capturedAt])
+}
+
+/// Navegador/PWA inscrito em notificações (Web Push, VAPID) — o painel
+/// instalado no celular recebe os mesmos alertas que o app nativo.
+model WebPushSubscription {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model DeviceToken {
+  id         String   @id @default(uuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  platform   String
+  fcmToken   String   @unique
+  createdAt  DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model AlertThresholdPreference {
+  id       String  @id @default(uuid())
+  userId   String
+  user     User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  serverId String?
+  server   Server? @relation(fields: [serverId], references: [id], onDelete: Cascade)
+
+  cpuPercent         Int?
+  memoryPercent      Int?
+  temperatureCelsius Int?
+  dockerScope        String  @default("all")
+  dockerEnabled      Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, serverId])
+}
+
+enum DbEngine {
+  MYSQL
+}
+
+enum DbRole {
+  STANDALONE
+  PRIMARY
+  REPLICA
+}
+
+enum DbInstanceStatus {
+  PENDING
+  ONLINE
+  OFFLINE
+  ERROR
+}
+
+// ponytail: todo banco instalado pelo Velix já nasce com binlog/GTID
+// habilitados (server-id, log-bin, gtid-mode=ON) — evita o passo separado de
+// "reconfigurar o primário depois" do spec original. Simplifica o fluxo de
+// criação de réplica ao custo de uma flag a mais no `docker run` sempre ligada.
+model DatabaseInstance {
+  id              String           @id @default(uuid())
+  serverId        String
+  server          Server           @relation(fields: [serverId], references: [id])
+  name            String
+  engine          DbEngine         @default(MYSQL)
+  containerName   String
+  port            Int
+  mysqlServerId   Int
+  role            DbRole           @default(STANDALONE)
+  status          DbInstanceStatus @default(PENDING)
+  version         String?
+  databaseName    String
+  appUser         String
+  appPasswordEnc  String
+  rootPasswordEnc String
+  lastCheckedAt   DateTime?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  replicationsAsPrimary DatabaseReplication[] @relation("PrimaryInstance")
+  replicationAsReplica  DatabaseReplication?  @relation("ReplicaInstance")
+}
+
+enum ReplicationStatus {
+  PROVISIONING
+  SYNCING
+  IN_SYNC
+  DELAYED
+  ERROR
+  PROMOTED
+}
+
+model DatabaseReplication {
+  id                     String            @id @default(uuid())
+  primaryInstanceId      String
+  primaryInstance        DatabaseInstance  @relation("PrimaryInstance", fields: [primaryInstanceId], references: [id])
+  replicaInstanceId      String            @unique
+  replicaInstance        DatabaseInstance  @relation("ReplicaInstance", fields: [replicaInstanceId], references: [id])
+  replicationUser        String
+  replicationPasswordEnc String
+  status                 ReplicationStatus @default(PROVISIONING)
+  secondsBehind          Int?
+  lastError              String?
+  lastCheckedAt          DateTime?
+  createdAt              DateTime          @default(now())
+  updatedAt              DateTime          @updatedAt
+}
+
+/// Histórico de comandos SQL rodados pelo editor livre do console de banco
+/// embutido — só o editor grava aqui (navegação de tabelas/linhas é gerada
+/// pelo Velix, não digitada pelo usuário, não precisa de auditoria de
+/// "o que foi digitado").
+model DatabaseQueryLog {
+  id               String         @id @default(uuid())
+  projectServiceId String
+  projectService   ProjectService @relation(fields: [projectServiceId], references: [id], onDelete: Cascade)
+  userId           String
+  user             User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  query      String
+  ok         Boolean
+  rowCount   Int?
+  error      String?
+  executedAt DateTime @default(now())
+
+  @@index([projectServiceId, executedAt])
+}
+
+/// Chave/valor genérico pra configuração que precisa mudar sem reiniciar o
+/// container (diferente de variável de ambiente, que só é lida no boot).
+/// Primeiro uso: VELIX_ADMIN_URL/VELIX_LICENSE_KEY quando conectados pelo
+/// fluxo "Conectar com Velix Cloud" (ver LicenseController) — env var
+/// continua funcionando como sempre (instalação "solta", sem UI de conexão).
+model Setting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
+/// Tarefa agendada (cron) de um serviço: roda `command` DENTRO do container
+/// do serviço (`docker exec`) no horário da expressão cron, fuso do painel.
+model ScheduledTask {
+  id               String         @id @default(uuid())
+  projectServiceId String
+  projectService   ProjectService @relation(fields: [projectServiceId], references: [id], onDelete: Cascade)
+  name             String
+  /// Expressão cron de 5 campos — ver scheduled-tasks/cron.util.ts.
+  schedule         String
+  command          String
+  enabled          Boolean        @default(true)
+  /// Teto de duração (s); passou, a execução é cortada e conta como falha.
+  timeoutSec       Int            @default(1800)
+  lastRunAt        DateTime?
+  /// "SUCCESS" | "ERROR" | "RUNNING"
+  lastStatus       String?
+  lastExitCode     Int?
+  lastDurationMs   Int?
+  /// Últimos ~4 KB da saída (stdout+stderr).
+  lastOutput       String?
+  createdAt        DateTime       @default(now())
+
+  @@index([projectServiceId])
+}
+
+/// Configuração do cluster (failover entre nós) — sempre uma linha só (id fixo
+/// "default"). Ver docs/cluster.md: o vigia de cada nó lê isto pra decidir se
+/// assume sozinho ou só avisa e espera confirmação.
+model ClusterSettings {
+  id               String  @id @default("default")
+  /// "auto" = o nó que ficou de pé assume sozinho; "confirm" = avisa e espera.
+  failoverMode     String  @default("confirm")
+  /// Tempo seguido fora do ar antes de assumir (ou avisar).
+  failoverAfterSec Int     @default(120)
+  /// Trocar o DNS na Cloudflare ao assumir.
+  switchDns        Boolean @default(true)
+  /// Serviço novo (deploy) num servidor do cluster já nasce protegido.
+  autoProtect      Boolean @default(true)
+  /// Depois de um failover: minutos com o servidor de origem de volta (e a
+  /// cópia em dia) antes de levar os projetos de volta pra ele. 0 = manual.
+  failbackAfterMin Int     @default(0)
+}
+
+/// Histórico do cluster: projeto que mudou de servidor (planejado), que o
+/// outro nó assumiu (failover, pelo painel ou pelo vigia) e a "cerca" no
+/// servidor antigo quando ele volta (`fencedAt`: serviços parados lá).
+model ClusterEvent {
+  id            String    @id @default(uuid())
+  /// move | failover | agent-failover
+  kind          String
+  applicationId String?
+  appName       String
+  fromServerId  String
+  toServerId    String
+  fencedAt      DateTime?
+  /// Projeto já voltou pro servidor de origem (sozinho ou à mão).
+  failedBackAt  DateTime?
+  durationMs    Int?
+  detail        String?
+  createdAt     DateTime  @default(now())
+
+  @@index([createdAt])
+}
+
+// Linha do tempo dos failovers: o que o vigia de cada nó grava em
+// timeline.jsonl (queda notada, pausa, assumiu, DNS, volta, cerca), recolhido
+// pelo painel a cada minuto. As etapas de um ClusterEvent saem daqui pelo
+// horário e pelos nós do evento (cluster-timeline.util.ts).
+model ClusterTimelineEntry {
+  id        String   @id @default(uuid())
+  /// hash de servidor + linha — a mesma linha lida de novo não duplica
+  key       String   @unique
+  serverId  String
+  ts        DateTime
+  type      String
+  app       String   @default("")
+  detail    String   @default("")
+  createdAt DateTime @default(now())
+
+  @@index([ts])
+}
+
+// Pedido de aprovação de login mandado pro app. O navegador que digitou a
+// senha só conhece o pollToken (aqui só o hash) e fica perguntando até alguém
+// logado aprovar ou negar no celular.
+model LoginApproval {
+  id            String    @id @default(uuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pollTokenHash String    @unique
+  ip            String
+  userAgent     String
+  location      String?
+  provider      String?
+  rememberMe    Boolean   @default(false)
+  /// pending | approved | denied | used
+  status        String    @default("pending")
+  expiresAt     DateTime
+  decidedAt     DateTime?
+  createdAt     DateTime  @default(now())
+
+  @@index([userId, createdAt])
+}
+
+/// Token pessoal pra ferramentas de IA (Claude, Codex, Cursor...) falarem com o
+/// painel pelo MCP (/api/mcp). Só vale lá — o JwtAuthGuard das outras rotas
+/// nem reconhece o formato. Guardado só como hash: o valor aparece uma vez,
+/// na criação. Age com o papel ATUAL do dono (rebaixar o usuário rebaixa o token).
+model ApiToken {
+  id         String    @id @default(uuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name       String
+  /// sha256 do token inteiro (vlx_...). Token aleatório de 256 bits não
+  /// precisa de bcrypt: não há dicionário pra atacar.
+  tokenHash  String    @unique
+  /// Começo do token (vlx_abcd), só pra pessoa reconhecer qual é na lista.
+  prefix     String
+  /// "read" | "write" — write libera as ferramentas de ação.
+  scope      String    @default("read")
+  createdAt  DateTime  @default(now())
+  lastUsedAt DateTime?
+  revokedAt  DateTime?
+
+  /// Conexão feita pelo login no navegador (OAuth) — null = token criado à mão.
+  /// O access token (tokenHash) expira e é trocado junto com o refresh a cada
+  /// renovação; a linha é a "conexão" que a pessoa vê e revoga na tela.
+  oauthClientId       String?
+  oauthClient         OAuthClient? @relation(fields: [oauthClientId], references: [id], onDelete: Cascade)
+  /// Validade do access token (só OAuth; token manual não expira).
+  expiresAt           DateTime?
+  /// sha256 do refresh token atual (vlxr_...).
+  refreshHash         String?      @unique
+  /// O refresh anterior: se aparecer de novo, alguém copiou — derruba a conexão.
+  previousRefreshHash String?
+  refreshExpiresAt    DateTime?
+
+  @@index([userId])
+  @@index([previousRefreshHash])
+}
+
+/// Cliente OAuth registrado sozinho (registro dinâmico, RFC 7591) — Claude
+/// Code, claude.ai, Cursor, Codex... Cada instalação registra o seu.
+model OAuthClient {
+  /// client_id
+  id           String      @id
+  name         String
+  redirectUris String[]
+  /// sha256 do client_secret — null = cliente público (só PKCE).
+  secretHash   String?
+  createdAt    DateTime    @default(now())
+  tokens       ApiToken[]
+  codes        OAuthCode[]
+}
+
+/// Código de autorização: uso único, vale 60 s, preso ao PKCE e ao redirect_uri.
+model OAuthCode {
+  id            String      @id @default(uuid())
+  codeHash      String      @unique
+  clientId      String
+  client        OAuthClient @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  userId        String
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  redirectUri   String
+  codeChallenge String
+  /// "read" | "write" — o que a pessoa escolheu na tela de consentimento.
+  scope         String
+  expiresAt     DateTime
+  usedAt        DateTime?
+  createdAt     DateTime    @default(now())
+
+  @@index([clientId])
+}
+
+/// Espelho local dos chamados de suporte deste painel — o chamado mora no
+/// Velix Cloud (velix-admin); aqui fica só o que o painel precisa sem
+/// perguntar pra ele: badge de "não lido", quem avisar e a lista quando o
+/// Cloud está fora do ar. id = id do chamado no Cloud.
+model SupportTicket {
+  id             String    @id
+  number         Int
+  subject        String
+  category       String
+  priority       String
+  status         String
+  /// Usuário deste painel que abriu (recebe o push da resposta).
+  requesterId    String?
+  requesterName  String    @default("")
+  preview        String    @default("")
+  messageCount   Int       @default(0)
+  createdAt      DateTime
+  lastMessageAt  DateTime
+  /// Última resposta/mudança da equipe do suporte.
+  teamUpdatedAt  DateTime?
+  /// Até onde a resposta da equipe já virou notificação.
+  notifiedTeamAt DateTime?
+  /// Quando alguém deste painel abriu o chamado pela última vez.
+  seenAt         DateTime?
+  syncedAt       DateTime  @default(now())
+
+  @@index([lastMessageAt])
+}
+
+/// Auto-correção: um problema conhecido que o painel está acompanhando (ver
+/// src/auto-heal). Some quando o problema some; enquanto existe, guarda as
+/// tentativas — no máximo N, com intervalo crescente, depois para e avisa.
+model AutoHealState {
+  /// "<regra>:<alvo>" — ex.: "containers:<serverId>:velix-traefik".
+  key           String    @id
+  rule          String
+  serverId      String?
+  title         String
+  detail        String    @default("")
+  firstSeenAt   DateTime  @default(now())
+  lastSeenAt    DateTime  @default(now())
+  attempts      Int       @default(0)
+  lastAttemptAt DateTime?
+  nextAttemptAt DateTime?
+  /// Desistiu (tentativas esgotadas): o alerta normal fica aberto.
+  gaveUpAt      DateTime?
+  lastError     String?
+  /// Por que não consertou agora (fora da janela, operação em andamento, só avisar...).
+  waiting       String?
+  /// Alerta aberto pra este problema (desistiu, ou a regra está em "só avisar").
+  alert         Boolean   @default(false)
+}
+
+/// Linha do tempo da auto-correção: "o Velix consertou X às HH:MM".
+model AutoHealEvent {
+  id         String   @id @default(uuid())
+  at         DateTime @default(now())
+  rule       String
+  key        String
+  serverId   String?
+  serverName String?
+  title      String
+  /// "fixed" | "failed" | "gave-up" | "detected"
+  outcome    String
+  detail     String   @default("")
+  attempt    Int      @default(0)
+  /// "auto" | "manual" (pedido na tela, por quem — userId)
+  trigger    String   @default("auto")
+  userId     String?
+
+  @@index([at])
+}
+
+/// App instalado direto no servidor pelo instalador oficial do fabricante
+/// (catálogo "host-install" — o primeiro é o UniFi OS Server), fora do
+/// Docker Compose do projeto. Um por projeto. Fica fora do cluster e da
+/// replicação: não tem ProjectService, e moveApp recusa.
+model HostInstall {
+  id                   String      @id @default(uuid())
+  applicationId        String      @unique
+  application          Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  /// Slug do manifesto host-install (ex.: "unifi-os-server").
+  kind                 String
+  /// Versão instalada pelo instalador ("5.1.42"); a que está sendo instalada enquanto status=INSTALLING.
+  version              String?
+  /// "linux-x64" | "linux-arm64"
+  platform             String?
+  /// Instalador usado (link oficial da Ubiquiti + sha256) — o standby do
+  /// cluster instala o mesmo, inclusive quando veio de um link colado (UniFi
+  /// OS Server 6 em Early Access, fora do feed estável).
+  installerUrl         String?
+  installerSha256      String?
+  /// IP pelo qual o Traefik de cada servidor chega no app ({ [serverId]: "172.17.0.1" }):
+  /// a ponte do Docker (docker0). O Traefik do servidor do painel não tem o
+  /// host.docker.internal (o compose dele vem do install.sh, sem extra_hosts).
+  hostGateways         Json?
+  /// INSTALLING | RUNNING | STOPPED | ERROR | UNINSTALLING
+  status               String      @default("INSTALLING")
+  lastError            String?
+  /// Domínio da interface (Domain.hostname, rota HTTPS → porta própria do app).
+  uiHostname           String?
+  /// Domínio de adoção (registro A SEM proxy da Cloudflare) e onde ele está lá.
+  informHostname       String?
+  informZoneId         String?
+  informRecordId       String?
+  /// Chave da API local do app (UniFi: Integration API), cifrada como as credenciais SSH.
+  apiKeyEnc            String?
+  /// Última leitura da API (aparelhos, clientes, versão do Network) — JSON pronto pra tela/MCP/alertas.
+  snapshotJson         String?
+  snapshotAt           DateTime?
+  snapshotError        String?
+  /// Cópia automática dos backups do app pros destinos do Velix.
+  backupEnabled        Boolean     @default(false)
+  backupDestinationIds String[]    @default([])
+  lastBackupAt         DateTime?
+  lastBackupFile       String?
+  lastBackupError      String?
+  /// Cluster: o outro nó do par com o mesmo app instalado e PARADO (standby
+  /// morno). O vigia (velix-node) liga ele se este cair, troca o DNS da
+  /// interface e do inform; os dados vêm do último backup copiado pra lá.
+  standbyServerId      String?
+  standbyVersion       String?
+  standbyBackupAt      DateTime?
+  standbyBackupFile    String?
+  /// Servidor onde o app rodava na última leitura — muda depois de um
+  /// failover/troca, e aí `restorePending` pede pra restaurar o backup.
+  lastServerId         String?
+  restorePending       Boolean     @default(false)
+  createdAt            DateTime    @default(now())
+  updatedAt            DateTime    @updatedAt
+}

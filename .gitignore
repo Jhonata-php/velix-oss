@@ -1,0 +1,22 @@
+node_modules/
+dist/
+.next/
+*.tsbuildinfo
+
+.env
+docker-compose.override.yml
+*.backup.*
+
+*.log
+.DS_Store
+
+# rascunhos locais de ferramentas (brainstorm, mockups) — nunca vão pro repo
+.superpowers/
+xcuserdata/
+
+# Firebase (push no app) — cada instalação usa o próprio projeto.
+# Copie os arquivos .example e preencha com o seu projeto.
+apps/android/app/google-services.json
+apps/ios/Velix/GoogleService-Info.plist
+local.properties
+*.xcuserstate

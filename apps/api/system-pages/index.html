@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<title>Recuperando os serviços — Velix</title>
+<noscript><meta http-equiv="refresh" content="10"></noscript>
+<!--
+  Página de sistema do Velix servida pelo container velix-pages (nginx) quando
+  um domínio não responde: o Traefik troca 502/503/504 por ela (middleware
+  errors) e o router catch-all a serve quando o domínio ainda não tem rota
+  neste servidor (ex.: no meio de uma troca do cluster). Tudo embutido — nada
+  de CDN nem de outra rota do mesmo domínio, que cairia no mesmo erro.
+  O nginx troca __VELIX_MODE__ por "recovering" ou "unregistered" (ver
+  default.conf); aberta direto (sem nginx), vale ?mode=unregistered.
+-->
+<style>
+  :root {
+    --primary: #6d5dfc;
+    --primary-soft: rgba(109, 93, 252, 0.14);
+    --bg: #fafafa;
+    --card: #ffffff;
+    --text: #141416;
+    --muted: #71717a;
+    --border: #e4e4e7;
+    --amber: #d69a1f;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --primary-soft: rgba(124, 108, 255, 0.18);
+      --bg: #0c0c0e;
+      --card: #141416;
+      --text: #f4f4f5;
+      --muted: #a1a1aa;
+      --border: #27272a;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 16px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .card {
+    width: 100%;
+    max-width: 440px;
+    padding: 40px 28px 28px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    text-align: center;
+    box-shadow: 0 12px 40px -18px rgba(20, 20, 22, 0.25);
+    animation: enter 0.4s ease-out both;
+  }
+  .card.pending { visibility: hidden; }
+  .mark { position: relative; width: 72px; height: 72px; margin: 0 auto 28px; }
+  .mark img { position: relative; z-index: 1; width: 72px; height: 72px; border-radius: 18px; display: block; }
+  .mark::before, .mark::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 22px;
+    background: var(--primary-soft);
+    animation: ripple 2.4s ease-out infinite;
+  }
+  .mark::after { animation-delay: 1.2s; }
+  .unregistered .mark::before, .unregistered .mark::after { display: none; }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+  .badge::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: currentColor;
+    animation: blink 1.4s ease-in-out infinite;
+  }
+  .unregistered .badge { background: rgba(214, 154, 31, 0.14); color: var(--amber); }
+  .unregistered .badge::before { animation: none; }
+  h1 { margin: 0 0 10px; font-size: 21px; font-weight: 650; letter-spacing: -0.01em; }
+  p.desc { margin: 0; color: var(--muted); font-size: 14.5px; line-height: 1.6; }
+  .host {
+    display: inline-block;
+    max-width: 100%;
+    margin: 20px 0 0;
+    padding: 6px 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+  .host:empty { display: none; }
+  .bar { height: 3px; margin: 26px 0 12px; border-radius: 999px; background: var(--border); overflow: hidden; }
+  .bar span {
+    display: block;
+    width: 35%;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--primary);
+    animation: slide 1.6s ease-in-out infinite;
+  }
+  .unregistered .bar { display: none; }
+  .unregistered .status { margin-top: 14px; }
+  .status { min-height: 18px; font-size: 12.5px; color: var(--muted); }
+  .footer { margin-top: 22px; font-size: 12px; color: var(--muted); }
+  .footer strong { color: var(--primary); font-weight: 600; }
+  @keyframes enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  @keyframes ripple { from { transform: scale(1); opacity: 0.9; } to { transform: scale(1.7); opacity: 0; } }
+  @keyframes blink { 50% { opacity: 0.35; } }
+  @keyframes slide { from { transform: translateX(-110%); } to { transform: translateX(300%); } }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; }
+  }
+</style>
+</head>
+<body>
+  <main class="card" id="card">
+    <div class="mark"><img alt="Velix" src="data:image/png;base64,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"></div>
+    <span class="badge" id="badge">Troca em andamento</span>
+    <h1 id="title">Recuperando os serviços</h1>
+    <p class="desc" id="desc">Este serviço está sendo reiniciado ou trocado de servidor. Volta em instantes.</p>
+    <div class="host" id="host"></div>
+    <div class="bar" aria-hidden="true"><span></span></div>
+    <div class="status" id="status" aria-live="polite">Esta página recarrega sozinha quando o serviço voltar.</div>
+    <div class="footer">Servidor gerenciado pelo <strong>Velix</strong></div>
+  </main>
+<script>
+(function () {
+  var MODE = '__VELIX_MODE__';
+  if (MODE.charAt(0) === '_') MODE = /[?&]mode=unregistered\b/.test(location.search) ? 'unregistered' : 'recovering';
+  var host = (location.hostname || '').toLowerCase();
+  var card = document.getElementById('card');
+  var statusEl = document.getElementById('status');
+  document.getElementById('host').textContent = host;
+
+  var TEXTS = {
+    recovering: {
+      badge: 'Troca em andamento',
+      title: 'Recuperando os serviços',
+      desc: 'Este serviço está sendo reiniciado ou trocado de servidor. Volta em instantes.',
+      every: 5
+    },
+    unregistered: {
+      badge: 'Domínio não publicado',
+      title: 'Este domínio ainda não está publicado aqui',
+      desc: 'O endereço aponta para um servidor Velix, mas nenhum projeto responde por ele neste servidor. Se você é o responsável, cadastre o domínio no painel.',
+      every: 20
+    }
+  };
+
+  var timer = null;
+  var left = 0;
+
+  function show(mode) {
+    var t = TEXTS[mode];
+    document.title = t.title + ' — Velix';
+    document.getElementById('badge').textContent = t.badge;
+    document.getElementById('title').textContent = t.title;
+    document.getElementById('desc').textContent = t.desc;
+    card.className = 'card ' + mode;
+    left = t.every;
+    if (timer) clearInterval(timer);
+    timer = setInterval(function () { tick(t.every); }, 1000);
+    tick(t.every);
+  }
+
+  function tick(every) {
+    if (left <= 0) { check(every); return; }
+    statusEl.textContent = 'Nova tentativa em ' + left + ' s…';
+    left--;
+  }
+
+  // Recarrega só quando a resposta já não é esta página: o nginx marca as
+  // respostas dele com X-Velix-Page, e 502/503/504 ainda é o serviço fora.
+  function check(every) {
+    left = every;
+    statusEl.textContent = 'Verificando…';
+    var done = function () { left = every; };
+    fetch(location.href, { cache: 'no-store', credentials: 'same-origin' })
+      .then(function (r) {
+        var ours = r.headers.get('X-Velix-Page');
+        if (!ours && [502, 503, 504].indexOf(r.status) === -1) { statusEl.textContent = 'Voltou! Abrindo…'; location.reload(); return; }
+        done();
+      })
+      .catch(done);
+  }
+
+  // Sem rota neste servidor: pode ser um domínio de verdade no meio de uma
+  // troca do cluster. O vigia grava aqui o SHA-256 dos domínios do cluster
+  // (nunca os nomes em claro); se este está na lista, é "recuperando".
+  function sha256(text) {
+    var data = new TextEncoder().encode(text);
+    return crypto.subtle.digest('SHA-256', data).then(function (buf) {
+      return Array.prototype.map.call(new Uint8Array(buf), function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+    });
+  }
+
+  if (MODE === 'unregistered' && host && window.crypto && crypto.subtle) {
+    card.classList.add('pending');
+    var fallback = setTimeout(function () { show('unregistered'); }, 2500);
+    Promise.all([
+      fetch('/_velix/known-hosts.txt', { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }),
+      sha256(host)
+    ]).then(function (res) {
+      clearTimeout(fallback);
+      var known = res[0].split(/\s+/).indexOf(res[1]) !== -1;
+      show(known ? 'recovering' : 'unregistered');
+    }).catch(function () { clearTimeout(fallback); show('unregistered'); });
+  } else {
+    show(MODE === 'unregistered' ? 'unregistered' : 'recovering');
+  }
+})();
+</script>
+</body>
+</html>

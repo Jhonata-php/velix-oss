@@ -1,0 +1,21 @@
+# velix-pages — páginas de sistema do Velix (gerado pelo Velix, não editar).
+# Projeto próprio, separado do Traefik e do painel: sobe e reinicia sem tocar
+# em nenhum dos dois, e continua de pé quando o painel ou um projeto caem.
+name: velix-pages
+
+services:
+  pages:
+    image: nginx:1.27-alpine
+    container_name: velix-pages
+    restart: unless-stopped
+    mem_limit: 64m
+    volumes:
+      - ./html:/usr/share/nginx/html:ro
+      - ./conf:/etc/nginx/conf.d:ro
+    networks:
+      - velix-proxy
+
+networks:
+  velix-proxy:
+    name: velix-proxy
+    external: true
