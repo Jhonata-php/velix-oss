@@ -63,6 +63,10 @@ O instalador pergunta o domínio do painel e o e-mail do administrador, instala 
 e deixa o painel no ar com HTTPS. Rodar de novo atualiza a instalação sem perder dados — inclusive o banco
 replicado do painel, quando a replicação está ativa.
 
+O passo a passo completo, do instalador ao primeiro login, com os problemas
+mais comuns de DNS, portas 80/443 e firewall, está em
+[docs/install.md](docs/install.md).
+
 > O repositório é privado: clone com sua conta e um token do GitHub.
 
 ### Requisitos dos servidores gerenciados
