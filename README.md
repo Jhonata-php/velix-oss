@@ -4,7 +4,7 @@
 
 **Servidores, deploys, domínios, bancos e replicação — num painel só.**
 
-[![CI](https://github.com/Jhonata-php/velix/actions/workflows/ci.yml/badge.svg)](https://github.com/Jhonata-php/velix/actions/workflows/ci.yml) ![versão](https://img.shields.io/badge/vers%C3%A3o-1.36.0-6366f1) [Novidades](CHANGELOG.md)
+[![CI](https://github.com/Jhonata-php/velix-oss/actions/workflows/ci.yml/badge.svg)](https://github.com/Jhonata-php/velix-oss/actions/workflows/ci.yml) ![versão](https://img.shields.io/badge/vers%C3%A3o-1.40.72-6366f1) [Novidades](CHANGELOG.md)
 
 Gerencie servidores Linux por SSH, implante apps do catálogo ou do seu repositório,
 coloque domínio com HTTPS em um clique e mantenha um standby pronto para assumir se o servidor cair.
@@ -53,8 +53,8 @@ coloque domínio com HTTPS em um clique e mantenha um standby pronto para assumi
 Num servidor Ubuntu/Debian (22.04+) com acesso root:
 
 ```bash
-git clone https://github.com/Jhonata-php/velix.git
-cd velix
+git clone https://github.com/Jhonata-php/velix-oss.git
+cd velix-oss
 chmod +x install.sh
 sudo ./install.sh
 ```
