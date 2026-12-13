@@ -1,3 +1,5 @@
+[Português](README.md) | [English](README.en.md)
+
 <div align="center">
 
 # Velix
@@ -62,8 +64,6 @@ sudo ./install.sh
 O instalador pergunta o domínio do painel e o e-mail do administrador, instala Docker, Postgres e Traefik,
 e deixa o painel no ar com HTTPS. Rodar de novo atualiza a instalação sem perder dados — inclusive o banco
 replicado do painel, quando a replicação está ativa.
-
-> O repositório é privado: clone com sua conta e um token do GitHub.
 
 ### Requisitos dos servidores gerenciados
 
