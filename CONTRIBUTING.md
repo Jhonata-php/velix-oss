@@ -13,4 +13,4 @@ Obrigado por querer ajudar! O projeto é licenciado sob AGPL-3.0 — ao contribu
 - Não commite segredos, `.env`, `google-services.json` nem `GoogleService-Info.plist`.
 
 ## Push no app (Firebase)
-Opcional. Crie seu projeto Firebase e copie os arquivos `.example` em `apps/android/app/` e `apps/ios/Velix/`.
+Opcional. Veja o passo a passo em [`docs/firebase-push.md`](docs/firebase-push.md) para criar o projeto Firebase, copiar os arquivos `.example` em `apps/android/app/` e `apps/ios/Velix/` e configurar `FIREBASE_SERVICE_ACCOUNT_JSON`.
